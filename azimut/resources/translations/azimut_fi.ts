@@ -1868,7 +1868,7 @@ Poistetaanko ne? Ne luodaan uudelleen seuraavassa muunnossa; muita tiedostoja ei
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1946"/>
+        <location filename="../../ui/controls.py" line="1948"/>
         <source>Copié</source>
         <translation>Kopioida</translation>
     </message>
@@ -1876,12 +1876,12 @@ Poistetaanko ne? Ne luodaan uudelleen seuraavassa muunnossa; muita tiedostoja ei
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2529"/>
+        <location filename="../../ui/controls.py" line="2544"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>Aloita napsauttamalla 10 sekunnin kuluttua. Peru lähtölaskenta napsauttamalla uudelleen tai pitämällä painike pohjassa.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2728"/>
+        <location filename="../../ui/controls.py" line="2743"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Aikaa jäljellä: {seconds} s</translation>
     </message>
@@ -3194,7 +3194,7 @@ Tämä toimenpide on peruuttamaton.</translation>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2183"/>
+        <location filename="../../ui/controls.py" line="2185"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Paina ja pidä painiketta painettuna vahvistaaksesi.</translation>
     </message>
@@ -6081,7 +6081,7 @@ Kaikki ruudut on valittu oletusarvoisesti; piilotetut ja järjestelmätiedostot 
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="612"/>
+        <location filename="../../ui/controls.py" line="614"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>Esikatsele valittu rivi</translation>
     </message>

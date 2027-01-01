@@ -1868,7 +1868,7 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1946"/>
+        <location filename="../../ui/controls.py" line="1948"/>
         <source>Copié</source>
         <translation>Копія</translation>
     </message>
@@ -1876,12 +1876,12 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2529"/>
+        <location filename="../../ui/controls.py" line="2544"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>Натисніть, щоб запустити через 10 секунд. Натисніть ще раз або утримуйте кнопку, щоб скасувати зворотний відлік.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2728"/>
+        <location filename="../../ui/controls.py" line="2743"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Залишилося часу: {seconds} с</translation>
     </message>
@@ -3194,7 +3194,7 @@ Cette opération est irréversible.</source>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2183"/>
+        <location filename="../../ui/controls.py" line="2185"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Натисніть і утримуйте кнопку для підтвердження.</translation>
     </message>
@@ -6081,7 +6081,7 @@ Toutes les cases sont cochées par défaut ; les fichiers cachés et système so
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="612"/>
+        <location filename="../../ui/controls.py" line="614"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>Попередній перегляд вибраного рядка</translation>
     </message>

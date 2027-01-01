@@ -1868,7 +1868,7 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1946"/>
+        <location filename="../../ui/controls.py" line="1948"/>
         <source>Copié</source>
         <translation>복사</translation>
     </message>
@@ -1876,12 +1876,12 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2529"/>
+        <location filename="../../ui/controls.py" line="2544"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>클릭하면 10초 후에 시작됩니다. 카운트다운을 취소하려면 다시 클릭하거나 버튼을 길게 누르세요.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2728"/>
+        <location filename="../../ui/controls.py" line="2743"/>
         <source>Temps restant : {seconds} s</source>
         <translation>남은 시간: {seconds}초</translation>
     </message>
@@ -3194,7 +3194,7 @@ Cette opération est irréversible.</source>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2183"/>
+        <location filename="../../ui/controls.py" line="2185"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>버튼을 길게 눌러 확인하세요.</translation>
     </message>
@@ -6081,7 +6081,7 @@ Toutes les cases sont cochées par défaut ; les fichiers cachés et système so
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="612"/>
+        <location filename="../../ui/controls.py" line="614"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>선택한 라인 미리보기</translation>
     </message>

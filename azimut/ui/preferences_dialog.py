@@ -332,10 +332,10 @@ class PreferencesPage(QWidget):
             self.appimage_install_button.setVisible(setup_needed_now())
         except Exception:
             self.appimage_install_button.hide()
-        # Action destructive : un maintien complet confirme, comme les autres actions
-        # d'annulation. Un clic bref ne fait rien.
+        # Action destructive : bouton rouge (kind « danger ») et maintien complet pour
+        # confirmer, comme les autres actions d'annulation. Un clic bref ne fait rien.
         self.uninstall_button = HoldConfirmButton(self.tr("Désinstaller Azimut…"))
-        self.uninstall_button.setProperty("kind", "secondary")
+        self.uninstall_button.setProperty("kind", "danger")
         self.uninstall_button.clicked.connect(self._uninstall_azimut)
         updates_card.body_layout.addWidget(self.uninstall_button, 0, Qt.AlignmentFlag.AlignLeft)
         uninstall_hint = QLabel(self.tr(

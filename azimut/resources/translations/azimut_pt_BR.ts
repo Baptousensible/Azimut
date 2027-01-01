@@ -1868,7 +1868,7 @@ Excluí-los? Serão recriados na próxima conversão; nenhum outro arquivo é to
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1946"/>
+        <location filename="../../ui/controls.py" line="1948"/>
         <source>Copié</source>
         <translation>Cópia</translation>
     </message>
@@ -1876,12 +1876,12 @@ Excluí-los? Serão recriados na próxima conversão; nenhum outro arquivo é to
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2529"/>
+        <location filename="../../ui/controls.py" line="2544"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>Clique para iniciar em 10 segundos. Clique novamente ou segure o botão pressionado para cancelar a contagem regressiva.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2728"/>
+        <location filename="../../ui/controls.py" line="2743"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Tempo restante: {seconds} s</translation>
     </message>
@@ -3194,7 +3194,7 @@ Esta operação é irreversível.</translation>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2183"/>
+        <location filename="../../ui/controls.py" line="2185"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Pressione e segure o botão para confirmar.</translation>
     </message>
@@ -6081,7 +6081,7 @@ Todas as caixas estão marcadas por padrão; arquivos ocultos e de sistema são 
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="612"/>
+        <location filename="../../ui/controls.py" line="614"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>Visualizar linha selecionada</translation>
     </message>

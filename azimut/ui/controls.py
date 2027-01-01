@@ -53,8 +53,10 @@ from PySide6.QtWidgets import (
     QSlider,
     QSpinBox,
     QStyle,
+    QStyleOptionButton,
     QStyleOptionSlider,
     QStyleOptionViewItem,
+    QStylePainter,
     QStyledItemDelegate,
     QWidget,
 )
@@ -2373,18 +2375,28 @@ class HoldConfirmButton(LiquidButton):
 
     # ── Peinture ────────────────────────────────────────────────────────────
     def paintEvent(self, event) -> None:  # noqa: N802
-        super().paintEvent(event)
         progress = clamp01(self._hold_progress)
         hint = self._hint.is_active()
         if progress <= 0.001 and not hint:
+            super().paintEvent(event)
             return
-        painter = QPainter(self)
+        kind = str(self.property("kind") or "secondary")
+        filled = kind in FILLED_BUTTON_KINDS
+        ink = QColor(_button_icon_ink(kind)) if filled else QColor()
+        # Sur un fond plein, le voile de progression et le rappel prennent le sens
+        # opposé à l'encre (sombre sous une encre claire, clair sous une encre
+        # sombre) : le fond s'écarte de l'encre au lieu de s'en rapprocher. Ils sont
+        # peints sous le libellé, qui garde ainsi son encre pleine : un voile posé
+        # par-dessus le texte ferait tomber le contraste du bouton plein rouge.
+        light_ink = filled and ink.lightness() > 127
+        painter = QStylePainter(self)
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        painter.drawControl(QStyle.ControlElement.CE_PushButtonBevel, option)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         frame = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
         radius = max(1.0, float(scaled(6)))
         painter.setClipPath(_radius(frame, radius))
-        kind = str(self.property("kind") or "secondary")
-        filled = kind in FILLED_BUTTON_KINDS
         if progress > 0.001:
             width = frame.width() * progress
             rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
@@ -2392,8 +2404,8 @@ class HoldConfirmButton(LiquidButton):
                           frame.top(), width, frame.height())
             painter.setPen(Qt.PenStyle.NoPen)
             if filled:
-                painter.setBrush(QColor(255, 255, 255, 52))
-                edge = QColor(255, 255, 255, 165)
+                painter.setBrush(QColor(0, 0, 0, 52) if light_ink else QColor(255, 255, 255, 52))
+                edge = QColor(255, 255, 255, 165) if light_ink else QColor(0, 0, 0, 120)
             else:
                 painter.setBrush(color(token("accent"), 0.30))
                 edge = color(token("accent"), 0.85)
@@ -2404,8 +2416,8 @@ class HoldConfirmButton(LiquidButton):
         if hint:
             stroke = max(2.0, float(scaled(2)))
             if filled:
-                tint = QColor(255, 255, 255, 44)
-                ring = QColor(_button_icon_ink(kind))
+                tint = (QColor(0, 0, 0, 44) if light_ink else QColor(255, 255, 255, 44))
+                ring = ink
             else:
                 accent = token("accent")
                 tint = color(accent, 0.14)
@@ -2418,7 +2430,10 @@ class HoldConfirmButton(LiquidButton):
             painter.setPen(QPen(ring, stroke))
             painter.drawRoundedRect(frame.adjusted(inset, inset, -inset, -inset),
                                     max(1.0, radius - inset), max(1.0, radius - inset))
+        painter.setClipping(False)
+        painter.drawControl(QStyle.ControlElement.CE_PushButtonLabel, option)
         painter.end()
+        self._paint_sheen()
 
 
 class ContextCancelButton(HoldConfirmButton):

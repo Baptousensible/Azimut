@@ -1868,7 +1868,7 @@ Xóa chúng? Chúng sẽ được tạo lại trong lần chuyển đổi tiếp
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1946"/>
+        <location filename="../../ui/controls.py" line="1948"/>
         <source>Copié</source>
         <translation>Sao chép</translation>
     </message>
@@ -1876,12 +1876,12 @@ Xóa chúng? Chúng sẽ được tạo lại trong lần chuyển đổi tiếp
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2529"/>
+        <location filename="../../ui/controls.py" line="2544"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>Nhấp để bắt đầu sau 10 giây. Nhấp lại hoặc giữ nút để hủy đếm ngược.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2728"/>
+        <location filename="../../ui/controls.py" line="2743"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Thời gian còn lại: {seconds} giây</translation>
     </message>
@@ -3194,7 +3194,7 @@ Hoạt động này là không thể đảo ngược.</translation>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2183"/>
+        <location filename="../../ui/controls.py" line="2185"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Nhấn và giữ nút để xác nhận.</translation>
     </message>
@@ -6081,7 +6081,7 @@ Tất cả các hộp đều được chọn theo mặc định; các tập tin 
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="612"/>
+        <location filename="../../ui/controls.py" line="614"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>Xem trước dòng đã chọn</translation>
     </message>

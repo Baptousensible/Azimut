@@ -1868,7 +1868,7 @@ Silinsin mi? Bir sonraki dönüştürmede yeniden oluşturulacaklar; başka hiç
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1946"/>
+        <location filename="../../ui/controls.py" line="1948"/>
         <source>Copié</source>
         <translation>Kopyala</translation>
     </message>
@@ -1876,12 +1876,12 @@ Silinsin mi? Bir sonraki dönüştürmede yeniden oluşturulacaklar; başka hiç
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2529"/>
+        <location filename="../../ui/controls.py" line="2544"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>10 saniye içinde başlatmak için tıklayın. Geri sayımı iptal etmek için yeniden tıklayın veya düğmeyi basılı tutun.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2728"/>
+        <location filename="../../ui/controls.py" line="2743"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Kalan süre: {seconds} sn</translation>
     </message>
@@ -3194,7 +3194,7 @@ Bu işlem geri döndürülemez.</translation>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2183"/>
+        <location filename="../../ui/controls.py" line="2185"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Onaylamak için düğmeyi basılı tutun.</translation>
     </message>
@@ -6081,7 +6081,7 @@ Tüm kutular varsayılan olarak işaretlidir; gizli ve sistem dosyaları her zam
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="612"/>
+        <location filename="../../ui/controls.py" line="614"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>Seçilen satırı önizle</translation>
     </message>

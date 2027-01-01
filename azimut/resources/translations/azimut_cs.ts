@@ -1868,7 +1868,7 @@ Smazat je? Budou znovu vytvořeny při příští konverzi; žádný jiný soubo
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1946"/>
+        <location filename="../../ui/controls.py" line="1948"/>
         <source>Copié</source>
         <translation>Kopie</translation>
     </message>
@@ -1876,12 +1876,12 @@ Smazat je? Budou znovu vytvořeny při příští konverzi; žádný jiný soubo
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2529"/>
+        <location filename="../../ui/controls.py" line="2544"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>Kliknutím spustíte za 10 sekund. Dalším kliknutím nebo podržením tlačítka zrušíte odpočítávání.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2728"/>
+        <location filename="../../ui/controls.py" line="2743"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Zbývající čas: {seconds} s</translation>
     </message>
@@ -3194,7 +3194,7 @@ Tato operace je nevratná.</translation>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2183"/>
+        <location filename="../../ui/controls.py" line="2185"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Stiskněte a podržte tlačítko pro potvrzení.</translation>
     </message>
@@ -6081,7 +6081,7 @@ Všechna políčka jsou ve výchozím nastavení zaškrtnutá; skryté a systém
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="612"/>
+        <location filename="../../ui/controls.py" line="614"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>Náhled vybraného řádku</translation>
     </message>

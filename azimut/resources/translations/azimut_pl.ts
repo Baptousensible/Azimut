@@ -1868,7 +1868,7 @@ Usunąć je? Zostaną odtworzone przy następnej konwersji; żaden inny plik nie
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1946"/>
+        <location filename="../../ui/controls.py" line="1948"/>
         <source>Copié</source>
         <translation>Kopia</translation>
     </message>
@@ -1876,12 +1876,12 @@ Usunąć je? Zostaną odtworzone przy następnej konwersji; żaden inny plik nie
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2529"/>
+        <location filename="../../ui/controls.py" line="2544"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>Kliknij, aby rozpocząć za 10 sekund. Kliknij ponownie lub przytrzymaj przycisk, aby anulować odliczanie.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2728"/>
+        <location filename="../../ui/controls.py" line="2743"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Pozostały czas: {seconds} s</translation>
     </message>
@@ -3194,7 +3194,7 @@ Ta operacja jest nieodwracalna.</translation>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2183"/>
+        <location filename="../../ui/controls.py" line="2185"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Naciśnij i przytrzymaj przycisk, aby potwierdzić.</translation>
     </message>
@@ -6081,7 +6081,7 @@ Wszystkie pola są domyślnie zaznaczone; pliki ukryte i systemowe są zawsze ig
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="612"/>
+        <location filename="../../ui/controls.py" line="614"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>Podgląd wybranej linii</translation>
     </message>

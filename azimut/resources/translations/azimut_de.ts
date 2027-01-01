@@ -1868,7 +1868,7 @@ Löschen? Sie werden bei der nächsten Konvertierung neu erstellt; keine andere 
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1946"/>
+        <location filename="../../ui/controls.py" line="1948"/>
         <source>Copié</source>
         <translation>Kopiert</translation>
     </message>
@@ -1876,12 +1876,12 @@ Löschen? Sie werden bei der nächsten Konvertierung neu erstellt; keine andere 
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2529"/>
+        <location filename="../../ui/controls.py" line="2544"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>Klicken Sie, um in 10 Sekunden zu starten. Klicken Sie erneut oder halten Sie die Taste gedrückt, um den Countdown abzubrechen.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2728"/>
+        <location filename="../../ui/controls.py" line="2743"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Verbleibende Zeit: {seconds} s</translation>
     </message>
@@ -3194,7 +3194,7 @@ Dieser Vorgang ist irreversibel.</translation>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2183"/>
+        <location filename="../../ui/controls.py" line="2185"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Halten Sie zur Bestätigung die Taste gedrückt.</translation>
     </message>
@@ -6081,7 +6081,7 @@ Alle Kontrollkästchen sind standardmäßig aktiviert; ausgeblendete und Systemd
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="612"/>
+        <location filename="../../ui/controls.py" line="614"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>Vorschau der ausgewählten Zeile</translation>
     </message>

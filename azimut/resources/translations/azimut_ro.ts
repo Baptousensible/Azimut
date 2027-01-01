@@ -1868,7 +1868,7 @@ Le ștergi? Vor fi recreate la următoarea conversie; niciun alt fișier nu este
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1946"/>
+        <location filename="../../ui/controls.py" line="1948"/>
         <source>Copié</source>
         <translation>Copie</translation>
     </message>
@@ -1876,12 +1876,12 @@ Le ștergi? Vor fi recreate la următoarea conversie; niciun alt fișier nu este
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2529"/>
+        <location filename="../../ui/controls.py" line="2544"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>Faceți clic pentru a porni în 10 secunde. Faceți din nou clic sau țineți butonul apăsat pentru a anula numărătoarea inversă.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2728"/>
+        <location filename="../../ui/controls.py" line="2743"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Timp rămas: {seconds} s</translation>
     </message>
@@ -3194,7 +3194,7 @@ Această operațiune este ireversibilă.</translation>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2183"/>
+        <location filename="../../ui/controls.py" line="2185"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Apăsați și mențineți apăsat butonul pentru a confirma.</translation>
     </message>
@@ -6081,7 +6081,7 @@ Toate casetele sunt bifate implicit; fișierele ascunse și de sistem sunt înto
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="612"/>
+        <location filename="../../ui/controls.py" line="614"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>Previzualizează linia selectată</translation>
     </message>

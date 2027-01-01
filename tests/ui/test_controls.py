@@ -597,11 +597,12 @@ def test_hold_confirm_button_ignores_disabled_and_cancels_on_disable(qapp) -> No
 
 
 def test_hold_confirm_button_fills_from_the_reading_side(qapp) -> None:
-    for direction, left_lighter in ((Qt.LayoutDirection.LeftToRight, True),
+    background = QColor("#606060").lightness()
+    for direction, fill_on_left in ((Qt.LayoutDirection.LeftToRight, True),
                                     (Qt.LayoutDirection.RightToLeft, False)):
         button = HoldConfirmButton("Effacer", hold_ms=100)
         button.setProperty("kind", "danger")
-        button.setStyleSheet("QPushButton { background-color: #202020; color: #ffffff;"
+        button.setStyleSheet("QPushButton { background-color: #606060; color: #ffffff;"
                              " border: none; border-radius: 6px; }")
         button.setLayoutDirection(direction)
         button.resize(240, 36)
@@ -611,8 +612,49 @@ def test_hold_confirm_button_fills_from_the_reading_side(qapp) -> None:
         image = button.grab().toImage()
         left = image.pixelColor(8, 6).lightness()
         right = image.pixelColor(button.width() - 8, 6).lightness()
-        assert left - right > 5 if left_lighter else right - left > 5, (direction, left, right)
+        painted, untouched = (left, right) if fill_on_left else (right, left)
+        assert abs(painted - background) > 5, (direction, left, right)
+        assert abs(untouched - background) <= 1, (direction, left, right)
         button.close()
+
+
+def test_hold_confirm_button_paints_progress_under_the_label(qapp, monkeypatch) -> None:
+    """Le voile et le rappel passent sous le libellé : l'encre garde son contraste."""
+    from azimut.ui import controls as controls_module
+    from azimut.ui.theme import contrast_ratio
+
+    def tones(image) -> list[int]:
+        return [image.pixelColor(x, y).lightness()
+                for y in range(4, image.height() - 4)
+                for x in range(image.width() // 4, image.width() * 3 // 4)]
+
+    for background, ink in (("#c93b3b", "#ffffff"), ("#e34b00", "#10171a")):
+        monkeypatch.setattr(controls_module, "_button_icon_ink",
+                            lambda _kind, ink=ink: QColor(ink))
+        button = HoldConfirmButton("Effacer", hold_ms=100)
+        button.setProperty("kind", "danger")
+        button.setStyleSheet(f"QPushButton {{ background-color: {background}; color: {ink};"
+                             " border: none; border-radius: 6px; }")
+        base = QColor(background).lightness()
+        light_ink = QColor(ink).lightness() > 127
+        with _hold_scene(qapp, button):
+            for state in ("progress", "hint"):
+                if state == "progress":
+                    button._hold_progress = 0.5
+                else:
+                    button._hold_progress = 0.0
+                    assert button._hint.show()
+                qapp.processEvents()
+                image = button.grab().toImage()
+                fill = image.pixelColor(8, 6)
+                assert contrast_ratio(ink, fill.name()) >= 4.5, (background, state, fill.name())
+                if light_ink:
+                    assert fill.lightness() < base, (background, state, fill.name())
+                    assert max(tones(image)) >= 250, (background, state)
+                else:
+                    assert fill.lightness() > base, (background, state, fill.name())
+                    assert min(tones(image)) <= 30, (background, state)
+                button._hint.dismiss()
 
 
 def test_hold_confirm_button_reduced_motion_uses_steps(qapp) -> None:

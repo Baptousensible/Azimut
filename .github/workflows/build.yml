@@ -611,32 +611,18 @@ jobs:
         run: |
           set -euo pipefail
           cat > notes.md <<'EOF'
-          ## Nouveautés de la 0.8.4
+          ## Nouveautés de la 0.8.5
 
-          ### AppImage : icônes du thème et entrée d'application
+          ### Interface
 
-          - **Icône nette dans Plank et les menus** : au lancement d'une AppImage, et après
-            une installation ou un déplacement, Azimut copie ses icônes dans le thème du
-            compte (`~/.local/share/icons/hicolor/<taille>/apps/azimut.png`, avec le SVG
-            s'il existe) et crée ou met à jour son entrée d'application
-            `~/.local/share/applications/azimut.desktop`. Plank et les menus trouvent
-            l'icône à la bonne taille et rattachent la fenêtre d'Azimut à cette entrée.
-            Les raccourcis Azimut du Bureau et du menu passent à `Icon=azimut`. Une entrée
-            d'application personnelle (sans le marqueur Azimut) n'est jamais remplacée.
-            Les fichiers `azimut.png` et `azimut.svg` du thème hicolor appartiennent à
-            Azimut. Si l'AppImage ne contient pas de jeu d'icônes valide, l'ancien
-            fonctionnement (icône `.azimut.png` près de l'AppImage) reste utilisé.
-          - **Désinstallation** : « Désinstaller Azimut… » retire aussi l'entrée
-            d'application et les icônes du thème au nom d'Azimut, en plus du raccourci du
-            Bureau et du lien `Azimut.AppImage` ; vos autres raccourcis et icônes sont
-            conservés.
-
-          ### Mises à jour
-
-          - **Fermeture après l'installation** : quand Azimut quitte pour laisser place à la
-            nouvelle version ou à une ancienne version choisie, la boîte de mise à jour se
-            ferme maintenant proprement au lieu de rester ouverte et de bloquer la
-            fermeture.
+          - **Bouton « Désinstaller Azimut… » rouge** : dans *Préférences → Mises à jour*,
+            le bouton de désinstallation prend le rouge des actions destructives. Un
+            maintien complet reste nécessaire pour confirmer ; un clic bref ne fait rien.
+          - **Maintien lisible sur les boutons pleins** : sur un bouton plein (rouge, par
+            exemple), le voile de progression et le rappel de maintien prennent le sens
+            opposé à l'encre (sombre sous une encre claire, clair sous une encre sombre)
+            et sont peints sous le libellé. Le texte reste dans son encre pleine et garde
+            un contraste d'au moins 4,5:1 pendant tout le maintien.
 
           ## Téléchargements
 

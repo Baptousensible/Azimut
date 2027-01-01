@@ -138,7 +138,7 @@ lancez-la depuis le Terminal avec `SSL_CERT_FILE=/etc/ssl/cert.pem` en préfixe.
   la progression, puis redémarre ; l'ancienne fenêtre reste ouverte jusqu'à l'affichage de la
   nouvelle. Si l'installation était programmée à la fermeture, Azimut se ferme sans se
   relancer et la nouvelle version s'ouvre au lancement suivant. L'AppImage prend le nom de la nouvelle version (par exemple
-  `Azimut-0.8.4-linux-x86_64.AppImage`). Quand ce nom est libre, un lien fixe
+  `Azimut-0.8.5-linux-x86_64.AppImage`). Quand ce nom est libre, un lien fixe
   `Azimut.AppImage`, dans le même dossier, pointe vers la version installée ; les raccourcis
   `.desktop` de votre compte qui visaient l'ancien fichier sont redirigés vers ce lien (ou vers
   le nouveau fichier s'il est déjà occupé par autre chose, ce qui n'est jamais écrasé). Pour
@@ -160,7 +160,7 @@ propose pas de téléchargement dans ce cas.
 
 ## Désinstaller Azimut
 
-Quand ce bouton est présent, *Préférences → Mises à jour → « Désinstaller Azimut… »* retire
+Quand ce bouton rouge est présent, *Préférences → Mises à jour → « Désinstaller Azimut… »* retire
 l'application de cet ordinateur : paquet `.deb`/`.rpm` via le gestionnaire de la distribution
 (`apt-get`, `dnf`, `zypper` ou `rpm`, avec la fenêtre d'autorisation polkit), fichier AppImage
 ou dossier `.tar.gz`, installeur Windows (désinstalleur `unins000.exe`), dossier portable

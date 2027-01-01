@@ -1868,7 +1868,7 @@ Slette dem? De opprettes på nytt ved neste konvertering; ingen andre filer ber�
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1946"/>
+        <location filename="../../ui/controls.py" line="1948"/>
         <source>Copié</source>
         <translation>Kopiere</translation>
     </message>
@@ -1876,12 +1876,12 @@ Slette dem? De opprettes på nytt ved neste konvertering; ingen andre filer ber�
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2529"/>
+        <location filename="../../ui/controls.py" line="2544"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>Klikk for å starte om 10 sekunder. Klikk igjen eller hold knappen inne for å avbryte nedtellingen.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2728"/>
+        <location filename="../../ui/controls.py" line="2743"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Tid igjen: {seconds} s</translation>
     </message>
@@ -3194,7 +3194,7 @@ Denne operasjonen er irreversibel.</translation>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2183"/>
+        <location filename="../../ui/controls.py" line="2185"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Trykk og hold knappen for å bekrefte.</translation>
     </message>
@@ -6081,7 +6081,7 @@ Alle bokser er merket som standard; skjulte filer og systemfiler blir alltid ign
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="612"/>
+        <location filename="../../ui/controls.py" line="614"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>Forhåndsvis valgt linje</translation>
     </message>

@@ -1868,7 +1868,7 @@ Delete them? They will be recreated on the next conversion; no other file is tou
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1946"/>
+        <location filename="../../ui/controls.py" line="1948"/>
         <source>Copié</source>
         <translation>Copied</translation>
     </message>
@@ -1876,12 +1876,12 @@ Delete them? They will be recreated on the next conversion; no other file is tou
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2529"/>
+        <location filename="../../ui/controls.py" line="2544"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>Click to start in 10 seconds. Click again or hold the button down to cancel the countdown.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2728"/>
+        <location filename="../../ui/controls.py" line="2743"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Time remaining: {seconds} s</translation>
     </message>
@@ -3194,7 +3194,7 @@ This operation cannot be undone.</translation>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2183"/>
+        <location filename="../../ui/controls.py" line="2185"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Hold the button to confirm.</translation>
     </message>
@@ -6081,7 +6081,7 @@ All boxes are checked by default; hidden and system files are always ignored. Ch
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="612"/>
+        <location filename="../../ui/controls.py" line="614"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>Preview of the selected row</translation>
     </message>

@@ -118,7 +118,7 @@ sudo dnf install ./Azimut-…-linux-x86_64.rpm        # Fedora/RHEL/openSUSE ave
 sudo rpm -Uvh --replacepkgs --nosignature Azimut-…-linux-x86_64.rpm   # paquet non signé, sans dnf
 ```
 
-Quand ce bouton est présent, *Préférences → Mises à jour → « Désinstaller Azimut… »* retire
+Quand ce bouton rouge est présent, *Préférences → Mises à jour → « Désinstaller Azimut… »* retire
 l'application de cet ordinateur : paquet `.deb`/`.rpm` via le gestionnaire de la
 distribution (`apt-get`, `dnf`, `zypper` ou `rpm` avec la fenêtre polkit), AppImage (avec
 son lien fixe `Azimut.AppImage`, ainsi que le raccourci du Bureau, l'entrée d'application

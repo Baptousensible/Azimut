@@ -47,7 +47,7 @@ class FakeApp:
 def test_updates_card_has_uninstall_button(page):
     assert isinstance(page.uninstall_button, HoldConfirmButton)
     assert page.uninstall_button.text() == "Désinstaller Azimut…"
-    assert page.uninstall_button.property("kind") == "secondary"
+    assert page.uninstall_button.property("kind") == "danger"  # action destructive : rouge
     assert page.uninstall_button.toolTip() == "Maintenez le bouton appuyé pour confirmer."
     assert page.uninstall_button.accessibleDescription() == page.uninstall_button.toolTip()
 

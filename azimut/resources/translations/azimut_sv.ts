@@ -1868,7 +1868,7 @@ Ta bort dem? De återskapas vid nästa konvertering; ingen annan fil påverkas o
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1946"/>
+        <location filename="../../ui/controls.py" line="1948"/>
         <source>Copié</source>
         <translation>Kopiera</translation>
     </message>
@@ -1876,12 +1876,12 @@ Ta bort dem? De återskapas vid nästa konvertering; ingen annan fil påverkas o
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2529"/>
+        <location filename="../../ui/controls.py" line="2544"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>Klicka för att starta om 10 sekunder. Klicka igen eller håll knappen nedtryckt för att avbryta nedräkningen.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2728"/>
+        <location filename="../../ui/controls.py" line="2743"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Tid kvar: {seconds} s</translation>
     </message>
@@ -3194,7 +3194,7 @@ Denna operation är oåterkallelig.</translation>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2183"/>
+        <location filename="../../ui/controls.py" line="2185"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Tryck och håll ned knappen för att bekräfta.</translation>
     </message>
@@ -6081,7 +6081,7 @@ Alla rutor är markerade som standard; dolda och systemfiler ignoreras alltid. �
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="612"/>
+        <location filename="../../ui/controls.py" line="614"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>Förhandsgranska vald rad</translation>
     </message>

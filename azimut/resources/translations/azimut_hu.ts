@@ -1868,7 +1868,7 @@ Törli őket? A következő átalakításnál újra létrejönnek; más fájl ne
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1946"/>
+        <location filename="../../ui/controls.py" line="1948"/>
         <source>Copié</source>
         <translation>Másolat</translation>
     </message>
@@ -1876,12 +1876,12 @@ Törli őket? A következő átalakításnál újra létrejönnek; más fájl ne
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2529"/>
+        <location filename="../../ui/controls.py" line="2544"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>Kattintson az indításhoz 10 másodperc múlva. Kattintson ismét, vagy tartsa lenyomva a gombot a visszaszámlálás megszakításához.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2728"/>
+        <location filename="../../ui/controls.py" line="2743"/>
         <source>Temps restant : {seconds} s</source>
         <translation>Hátralévő idő: {seconds} mp</translation>
     </message>
@@ -3194,7 +3194,7 @@ Ez a művelet visszafordíthatatlan.</translation>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2183"/>
+        <location filename="../../ui/controls.py" line="2185"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>Nyomja meg és tartsa lenyomva a gombot a megerősítéshez.</translation>
     </message>
@@ -6081,7 +6081,7 @@ Alapértelmezés szerint minden négyzet be van jelölve; a rejtett és a rendsz
 <context>
     <name>SelectionPreview</name>
     <message>
-        <location filename="../../ui/controls.py" line="612"/>
+        <location filename="../../ui/controls.py" line="614"/>
         <source>Aperçu de la ligne sélectionnée</source>
         <translation>A kiválasztott sor előnézete</translation>
     </message>

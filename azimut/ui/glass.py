@@ -1051,6 +1051,10 @@ class LiquidButton(QPushButton):
 
     def paintEvent(self, event) -> None:  # noqa: N802
         super().paintEvent(event)
+        self._paint_sheen()
+
+    def _paint_sheen(self) -> None:
+        """Reflet de verre sous le curseur, peint après le contenu du bouton."""
         # L'onglet actif est déjà marqué par la capsule : son reflet de survol resterait
         # figé à destination pendant que la capsule glisse, et dessinerait un second cadre.
         if (ThemeManager.instance().reduce_transparency() or self._hover.value <= 0.01
