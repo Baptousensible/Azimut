@@ -692,9 +692,16 @@ def read_pending_install(cache_root: Path | None = None) -> PendingInstall | Non
     path = root / PENDING_FILE_NAME
     try:
         flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+        info = os.lstat(path)
+        if os.path.islink(path) or not stat.S_ISREG(info.st_mode):
+            return None
         fd = os.open(path, flags)
         try:
-            if not stat.S_ISREG(os.fstat(fd).st_mode):
+            opened = os.fstat(fd)
+            # Sur les systèmes sans O_NOFOLLOW (Windows), vérifie aussi que le fichier
+            # ouvert est bien celui examiné juste avant.
+            if (not stat.S_ISREG(opened.st_mode)
+                    or opened.st_dev != info.st_dev or opened.st_ino != info.st_ino):
                 return None
             with os.fdopen(fd, "r", encoding="utf-8") as handle:
                 fd = -1
