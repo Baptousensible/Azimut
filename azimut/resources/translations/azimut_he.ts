@@ -24,6 +24,74 @@
     </message>
 </context>
 <context>
+    <name>AppImageSetup</name>
+    <message>
+        <location filename="../../launcher/appimage_setup.py" line="85"/>
+        <location filename="../../launcher/appimage_setup.py" line="96"/>
+        <location filename="../../launcher/appimage_setup.py" line="106"/>
+        <location filename="../../launcher/appimage_setup.py" line="130"/>
+        <location filename="../../launcher/appimage_setup.py" line="149"/>
+        <source>Installer Azimut</source>
+        <extracomment>Clé de préférence : la proposition de démarrage n&apos;est faite qu&apos;une fois.</extracomment>
+        <translation>התקן את Azimut</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/appimage_setup.py" line="86"/>
+        <source>L&apos;installation de l&apos;AppImage a échoué : {message}</source>
+        <translation>התקנת AppImage נכשלה: {message}</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/appimage_setup.py" line="97"/>
+        <source>L&apos;installation de l&apos;AppImage a échoué. Consultez le journal pour le détail.</source>
+        <translation>התקנת AppImage נכשלה. עיין ביומן לפרטים.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/appimage_setup.py" line="114"/>
+        <source>Azimut a été déplacé dans « {folder} » et un raccourci a été créé sur le Bureau.</source>
+        <translation>Azimut הועבר אל &quot;{folder}&quot; ונוצר קיצור דרך בשולחן העבודה.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/appimage_setup.py" line="119"/>
+        <source>Azimut a été déplacé dans « {folder} » ; le raccourci du Bureau a été mis à jour.</source>
+        <translation>Azimut הועבר אל &quot;{folder}&quot;; קיצור הדרך בשולחן העבודה עודכן.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/appimage_setup.py" line="124"/>
+        <source>Un raccourci a été créé sur le Bureau.</source>
+        <translation>נוצר קיצור דרך בשולחן העבודה.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/appimage_setup.py" line="127"/>
+        <source>Le raccourci du Bureau est à jour.</source>
+        <translation>קיצור הדרך בשולחן העבודה מעודכן.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/appimage_setup.py" line="151"/>
+        <source>Installer Azimut dans « {folder} » et créer un raccourci sur le Bureau ?</source>
+        <translation>להתקין את Azimut ב-&quot;{folder}&quot; וליצור קיצור דרך בשולחן העבודה?</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/appimage_setup.py" line="155"/>
+        <source>L&apos;AppImage et son lien fixe « Azimut.AppImage » seront placés dans ce dossier s&apos;ils ne s&apos;y trouvent pas déjà. Un raccourci Azimut déjà présent sur le Bureau sera mis à jour au lieu d&apos;être dupliqué.</source>
+        <translation>AppImage והקישור הקבוע שלו &quot;Azimut.AppImage&quot; יוצבו בתיקייה הזו אם הם עדיין לא שם. קיצור דרך קיים של Azimut בשולחן העבודה יעודכן במקום להיווצר פעמיים.</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/appimage_setup.py" line="161"/>
+        <source>Installer</source>
+        <translation>התקן</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/appimage_setup.py" line="164"/>
+        <source>Non merci</source>
+        <translation>לא תודה</translation>
+    </message>
+    <message>
+        <location filename="../../launcher/appimage_setup.py" line="107"/>
+        <source>Azimut est installé dans « {folder} », mais le raccourci du Bureau n&apos;a pas pu être créé : {message}</source>
+        <translation>Azimut מותקן ב-&quot;{folder}&quot;, אך לא ניתן ליצור קיצור דרך בשולחן העבודה: {message}</translation>
+    </message>
+</context>
+<context>
     <name>AppearancePreview</name>
     <message>
         <location filename="../../ui/appearance_preview.py" line="46"/>
@@ -90,29 +158,29 @@
         <translation>גרסה {version}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="580"/>
+        <location filename="../../launcher/atlas_window.py" line="585"/>
         <source>Conseils</source>
         <translation>טיפים</translation>
     </message>
     <message>
         <location filename="../../launcher/atlas_window.py" line="387"/>
-        <location filename="../../launcher/atlas_window.py" line="575"/>
+        <location filename="../../launcher/atlas_window.py" line="580"/>
         <source>Préférences…</source>
         <translation>העדפות...</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="577"/>
+        <location filename="../../launcher/atlas_window.py" line="582"/>
         <source>Outils</source>
         <translation>כלים</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="577"/>
+        <location filename="../../launcher/atlas_window.py" line="582"/>
         <source>Afficher les outils Azimut</source>
         <translation>הצג את הכלים Azimut</translation>
     </message>
     <message>
         <location filename="../../launcher/atlas_window.py" line="405"/>
-        <location filename="../../launcher/atlas_window.py" line="578"/>
+        <location filename="../../launcher/atlas_window.py" line="583"/>
         <source>Journaux et historique</source>
         <translation>יומנים והיסטוריה</translation>
     </message>
@@ -213,57 +281,57 @@
         <translation>האולר השוויצרי של המדיה שלך</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="566"/>
+        <location filename="../../launcher/atlas_window.py" line="571"/>
         <source>Navigation d&apos;Azimut</source>
         <translation>ניווט אזימוט</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="579"/>
+        <location filename="../../launcher/atlas_window.py" line="584"/>
         <source>Afficher l&apos;historique, le journal et les binaires</source>
         <translation>הצג היסטוריה, יומן וקבצים בינאריים</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="581"/>
+        <location filename="../../launcher/atlas_window.py" line="586"/>
         <source>Afficher l&apos;ordre conseillé pour traiter un export Google Photos</source>
         <translation>הצג את ההזמנה המומלצת לעיבוד ייצוא של תמונות Google</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="583"/>
+        <location filename="../../launcher/atlas_window.py" line="588"/>
         <source>Apparence, langue et outils externes</source>
         <translation>מראה, שפה וכלים חיצוניים</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="637"/>
+        <location filename="../../launcher/atlas_window.py" line="642"/>
         <source>Aucun module disponible.</source>
         <translation>אין מודולים זמינים.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="955"/>
+        <location filename="../../launcher/atlas_window.py" line="960"/>
         <source>Binaire(s) requis introuvable(s) : {list}. Indiquez leur chemin dans « Préférences… » ou déposez-les dans le dossier bin/.</source>
         <translation>בינארי/ים נדרשים לא נמצאו: {list}. ציין את הנתיב שלהם ב&quot;העדפות...&quot; או שחרר אותם בסל/תיקיה.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1002"/>
+        <location filename="../../launcher/atlas_window.py" line="1007"/>
         <source>Merci !</source>
         <translation>תודה!</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1191"/>
+        <location filename="../../launcher/atlas_window.py" line="1196"/>
         <source>Fermer les {count} onglets sélectionnés</source>
         <translation>סגור {count} כרטיסיות שנבחרו</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1193"/>
+        <location filename="../../launcher/atlas_window.py" line="1198"/>
         <source>Fermer l&apos;onglet</source>
         <translation>סגור כרטיסייה</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1203"/>
+        <location filename="../../launcher/atlas_window.py" line="1208"/>
         <source>{count} onglets sélectionnés — glissez pour les déplacer, Suppr pour les fermer.</source>
         <translation>{count} כרטיסיות נבחרות - גרור כדי להזיז אותן, מחק כדי לסגור אותן.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1350"/>
+        <location filename="../../launcher/atlas_window.py" line="1355"/>
         <source>Impossible d&apos;ouvrir {name}.
 
 {message}</source>
@@ -272,54 +340,54 @@
 {message}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1385"/>
+        <location filename="../../launcher/atlas_window.py" line="1390"/>
         <source>Les fichiers n&apos;ont pas pu être transmis au module.</source>
         <translation>לא ניתן היה להעביר את הקבצים למודול.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1506"/>
+        <location filename="../../launcher/atlas_window.py" line="1511"/>
         <source>Relance impossible</source>
         <translation>הפעלה מחדש נכשלה</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1507"/>
+        <location filename="../../launcher/atlas_window.py" line="1512"/>
         <source>Azimut n&apos;a pas pu être relancé automatiquement. Fermez puis rouvrez l&apos;application.</source>
         <translation>לא ניתן היה להפעיל מחדש את Azimut באופן אוטומטי. סגור ופתח מחדש את היישום.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1527"/>
+        <location filename="../../launcher/atlas_window.py" line="1532"/>
         <source>Traitements en cours</source>
         <translation>משימות בתהליך</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1528"/>
+        <location filename="../../launcher/atlas_window.py" line="1533"/>
         <source>Traitement en cours dans :
 {modules}</source>
         <translation>פועל ב:
 {modules}</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1531"/>
+        <location filename="../../launcher/atlas_window.py" line="1536"/>
         <source>Fermer ces onglets interrompra les traitements en cours.</source>
         <translation>סגירת כרטיסיות אלה תפריע לעיבוד הנוכחי.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1533"/>
+        <location filename="../../launcher/atlas_window.py" line="1538"/>
         <source>Fermer cet onglet interrompra le traitement en cours.</source>
         <translation>סגירת כרטיסייה זו תפסיק את המשימה הפועלת.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1535"/>
+        <location filename="../../launcher/atlas_window.py" line="1540"/>
         <source>Fermer Azimut interrompra les traitements en cours.</source>
         <translation>סגירת Azimut תפסיק את המשימות הפועלות.</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1537"/>
+        <location filename="../../launcher/atlas_window.py" line="1542"/>
         <source>Fermer quand même</source>
         <translation>סגור בכל זאת</translation>
     </message>
     <message>
-        <location filename="../../launcher/atlas_window.py" line="1538"/>
+        <location filename="../../launcher/atlas_window.py" line="1543"/>
         <source>Annuler</source>
         <translation>ביטול</translation>
     </message>
@@ -763,27 +831,27 @@
 <context>
     <name>ConvertNotification</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="82"/>
+        <location filename="../../modules/convert/workers.py" line="83"/>
         <source>{count} fichier(s) traité(s)</source>
         <translation>עובדו {count} קבצים</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="83"/>
+        <location filename="../../modules/convert/workers.py" line="84"/>
         <source>{count} erreur(s)</source>
         <translation>{count} שגיאות</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="87"/>
+        <location filename="../../modules/convert/workers.py" line="88"/>
         <source>{count} ignoré(s)</source>
         <translation>דולגו {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="90"/>
+        <location filename="../../modules/convert/workers.py" line="91"/>
         <source>{count} sortie(s) manquante(s)</source>
         <translation>{count} פלטים חסרים</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="93"/>
+        <location filename="../../modules/convert/workers.py" line="94"/>
         <source>gain {size}</source>
         <translation>רווח {size}</translation>
     </message>
@@ -1052,9 +1120,9 @@
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="402"/>
-        <location filename="../../modules/convert/window.py" line="2061"/>
-        <location filename="../../modules/convert/window.py" line="2374"/>
-        <location filename="../../modules/convert/window.py" line="2398"/>
+        <location filename="../../modules/convert/window.py" line="2074"/>
+        <location filename="../../modules/convert/window.py" line="2387"/>
+        <location filename="../../modules/convert/window.py" line="2411"/>
         <source>Pause</source>
         <translation>השהה</translation>
     </message>
@@ -1075,7 +1143,7 @@
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="438"/>
-        <location filename="../../modules/convert/window.py" line="1832"/>
+        <location filename="../../modules/convert/window.py" line="1844"/>
         <source>Sortie…</source>
         <translation>פלט…</translation>
     </message>
@@ -1103,6 +1171,11 @@
         <location filename="../../modules/convert/window.py" line="455"/>
         <source>Voir les sorties prévues, la taille des sources et l&apos;espace libre, sans rien écrire.</source>
         <translation>ראה פלטים צפויים, גדלי מקור ושטח פנוי, מבלי לכתוב דבר.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/convert/window.py" line="469"/>
+        <source>Analyse le son des vidéos et audios de la file : si un fichier a un son uniquement d&apos;un côté (droite ou gauche), toute sa piste audio passe en mono ; un second clic annule.</source>
+        <translation>מנתח את הצליל של קובצי הווידאו והאודיו בתור: אם לקובץ יש צליל רק בצד אחד (ימין או שמאל), כל פס השמע שלו עובר למונו; לחיצה שנייה מבטלת.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="478"/>
@@ -1158,57 +1231,57 @@
         <translation>מונו</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1666"/>
+        <location filename="../../modules/convert/window.py" line="1678"/>
         <source>Indisponible quand « Retirer les métadonnées » est coché : les JSON Takeout sont alors toujours recopiés.</source>
         <translation>לא זמין כאשר &quot;הסר מטא נתונים&quot; מסומן: ה-JSON Takeout מועתקים תמיד.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1670"/>
+        <location filename="../../modules/convert/window.py" line="1682"/>
         <source>Indisponible quand « Réinjecter date et GPS des JSON Google Takeout » est décoché : aucun JSON n&apos;est réinjecté.</source>
         <translation>לא זמין כאשר &quot;הזרקת תאריך ו-GPS של JSON Google Takeout&quot; לא מסומנת: אין JSON מוזרק מחדש.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1674"/>
+        <location filename="../../modules/convert/window.py" line="1686"/>
         <source>Indisponible quand « Copier aussi les autres fichiers » est décoché : les JSON ne sont pas copiés dans la sortie.</source>
         <translation>לא זמין כאשר &quot;העתק גם קבצים אחרים&quot; אינו מסומן: JSON אינם מועתקים בפלט.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1905"/>
+        <location filename="../../modules/convert/window.py" line="1918"/>
         <source>{count} fichier(s) à convertir, {size} de sources.</source>
         <translation>קבצי {count} להמרה, מקורות {size}.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1909"/>
+        <location filename="../../modules/convert/window.py" line="1922"/>
         <source>{count} fichier(s) ignoré(s) : déjà convertis, sans encodeur ou non pris en charge.</source>
         <translation>קבצים שדילגו על {count}: כבר הומרו, אין מקודד או לא נתמך.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1916"/>
+        <location filename="../../modules/convert/window.py" line="1929"/>
         <source>Espace libre : {size}.</source>
         <translation>מקום פנוי: {size}.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1919"/>
+        <location filename="../../modules/convert/window.py" line="1932"/>
         <source>Espace libre : inconnu.</source>
         <translation>מקום פנוי: לא ידוע.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1924"/>
+        <location filename="../../modules/convert/window.py" line="1937"/>
         <source>… et {count} autre(s).</source>
         <translation>...ו-{count} אחרים.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1925"/>
+        <location filename="../../modules/convert/window.py" line="1938"/>
         <source>Aperçu</source>
         <translation>תצוגה מקדימה</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2012"/>
+        <location filename="../../modules/convert/window.py" line="2025"/>
         <source>Sortie dans le dossier source</source>
         <translation>פלט לתיקיית מקור</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2147"/>
+        <location filename="../../modules/convert/window.py" line="2160"/>
         <source>Légende des couleurs :
 {lines}
 
@@ -1219,17 +1292,17 @@ Chaque segment est proportionnel au nombre de fichiers à traiter.</source>
 כל פלח הוא פרופורציונלי למספר הקבצים לעיבוד.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2216"/>
+        <location filename="../../modules/convert/window.py" line="2229"/>
         <source>FFprobe introuvable : les vidéos et les audios ne seront pas contrôlés ; les images le seront toujours quand Pillow sait les ouvrir.</source>
         <translation>FFprobe לא נמצא: קטעי וידאו ושמע לא ייבדקו; התמונות תמיד יהיו שם כאשר Pillow יודע איך לפתוח אותן.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2236"/>
+        <location filename="../../modules/convert/window.py" line="2249"/>
         <source>Aucun dossier de sortie vérifiable (déjà en cours de traitement).</source>
         <translation>אין רשומות פלט הניתנות לאימות (כבר בעיבוד).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2241"/>
+        <location filename="../../modules/convert/window.py" line="2254"/>
         <source>
 
 {count} média(s) non contrôlé(s) : FFprobe n&apos;a pas pu les analyser.</source>
@@ -1238,7 +1311,7 @@ Chaque segment est proportionnel au nombre de fichiers à traiter.</source>
 {count} קובץ(י) מדיה לא נבדק(ו): FFprobe לא הצליח לנתח אותם.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2245"/>
+        <location filename="../../modules/convert/window.py" line="2258"/>
         <source>
 
 {count} fichier(s) non contrôlé(s) : {images} image(s) non lisible(s) par Pillow et {media} média(s) non analysé(s) par FFprobe.</source>
@@ -1247,37 +1320,37 @@ Chaque segment est proportionnel au nombre de fichiers à traiter.</source>
 {count} קובץ(ים) לא נבדק(ו): {images} תמונה(ות) שאינן קריאות על ידי Pillow ו-{media} קובץ(י) מדיה שלא נותח(ו) על ידי FFprobe.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2254"/>
+        <location filename="../../modules/convert/window.py" line="2267"/>
         <source>Vérification : aucun fichier contrôlé ; {count} média(s) non contrôlé(s).</source>
         <translation>אימות: אף קובץ לא נבדק; {count} קובץ(י) מדיה לא נבדק(ו).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2257"/>
+        <location filename="../../modules/convert/window.py" line="2270"/>
         <source>Vérification : aucun fichier contrôlé ; {count} fichier(s) non contrôlé(s) ({images} image(s), {media} média(s)).</source>
         <translation>אימות: אף קובץ לא נבדק; {count} קובץ(ים) לא נבדק(ו) ({images} תמונה(ות), {media} קובץ(י) מדיה).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2262"/>
+        <location filename="../../modules/convert/window.py" line="2275"/>
         <source>Vérification : aucun fichier contrôlé ; {count} image(s) non contrôlée(s).</source>
         <translation>אימות: לא נבדקו קבצים; {count} תמונה לא מבוקרת.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2291"/>
+        <location filename="../../modules/convert/window.py" line="2304"/>
         <source>illisible ou corrompu</source>
         <translation>בלתי קריא או פגום</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2376"/>
+        <location filename="../../modules/convert/window.py" line="2389"/>
         <source>Reprise de la conversion.</source>
         <translation>חידוש ההמרה.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2380"/>
+        <location filename="../../modules/convert/window.py" line="2393"/>
         <source>Reprendre</source>
         <translation>המשך</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2383"/>
+        <location filename="../../modules/convert/window.py" line="2396"/>
         <source>Pause demandée : les fichiers en cours se terminent, puis le lot attend.</source>
         <translation>השהייה מתבקשת: הקבצים הנוכחיים מסתיימים, ואז האצווה ממתינה.</translation>
     </message>
@@ -1317,7 +1390,7 @@ Chaque segment est proportionnel au nombre de fichiers à traiter.</source>
         <translation>אל תעתיק את ה-JSON Takeout שכבר הוזרק מחדש</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1655"/>
+        <location filename="../../modules/convert/window.py" line="1667"/>
         <source>Les JSON dont la date et la position sont écrites dans le fichier converti ne sont pas copiés dans le dossier de sortie. Rien n&apos;est supprimé : les JSON restent dans le dossier source. Les autres JSON sont copiés.</source>
         <translation>JSONs עם תאריך ומיקום שנכתבו לקובץ המומר אינם מועתקים לתיקיית הפלט. שום דבר לא נמחק: ה-JSON נשאר בתיקיית המקור. ה-JSON השני מועתק.</translation>
     </message>
@@ -1348,11 +1421,6 @@ Chaque segment est proportionnel au nombre de fichiers à traiter.</source>
         <location filename="../../modules/convert/window.py" line="460"/>
         <source>Un camescope ou un DVD enregistre deux demi-images par image. AV1, VP9 et le WebM ne savent pas transporter l&apos;entrelacement : sans désentrelacement, les mouvements rapides montrent des hachures horizontales. Azimut reconstruit une image par demi-image (bwdif) et double le rythme (25 → 50 images/s) pour garder un mouvement fluide ; les vidéos progressives ne sont pas modifiées. Décochez pour conserver l&apos;entrelacement d&apos;origine.</source>
         <translation>מצלמת וידאו או DVD מקליטים שני חצאי פריימים לכל פריים. AV1, VP9 ו-WebM אינם יכולים לשאת שזירה: ללא ביטול השזירה, תנועות מהירות מציגות בקיעה אופקית. Azimut משחזר פריים אחד אחר חצי פריים (bwdif) ומכפיל את הקצב (25 → 50 פריימים/שניות) כדי לשמור על תנועה זורמת; סרטונים מתקדמים אינם משתנים. בטל את הסימון כדי לשמור על השזירה המקורית.</translation>
-    </message>
-    <message>
-        <location filename="../../modules/convert/window.py" line="469"/>
-        <source>Analyse le son des vidéos de la file : les passages dont le son n&apos;est que d&apos;un côté sont recentrés en mono, le reste garde sa stéréo ; un second clic annule.</source>
-        <translation>מנתח את הצליל של הסרטונים בתור: קטעים שבהם הצליל נמצא רק בצד אחד ממרכזים למונו, והשאר נשאר סטריאו; לחיצה נוספת מבטלת.</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="780"/>
@@ -1415,22 +1483,22 @@ Chaque segment est proportionnel au nombre de fichiers à traiter.</source>
         <translation>הצג קבצים של לפחות (ב-MB):</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1796"/>
+        <location filename="../../modules/convert/window.py" line="1808"/>
         <source>Choisir le dossier de sortie</source>
         <translation>בחר תיקיית פלט</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1816"/>
+        <location filename="../../modules/convert/window.py" line="1828"/>
         <source>Laisser vide : « &lt;source&gt;_Converted » à côté de chaque dossier ajouté. Obligatoire pour les fichiers ajoutés isolément.</source>
         <translation>השאר ריק: &quot;&lt;source&gt;_Converted&quot; ליד כל תיקיה שנוספה. נדרש עבור קבצים שנוספו בנפרד.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1818"/>
+        <location filename="../../modules/convert/window.py" line="1830"/>
         <source>dossier par défaut</source>
         <translation>תיקיית ברירת מחדל</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1819"/>
+        <location filename="../../modules/convert/window.py" line="1831"/>
         <source>{hint}
 
 Dossier de sortie : {path}
@@ -1443,44 +1511,44 @@ Cliquez pour choisir un dossier ; clic droit pour revenir au dossier par défaut
 לחץ כדי לבחור תיקיה; לחץ לחיצה ימנית כדי לחזור לתיקיית ברירת המחדל.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1823"/>
+        <location filename="../../modules/convert/window.py" line="1835"/>
         <source>Dossier de sortie : {path}</source>
         <translation>תיקיית פלט: {path}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1830"/>
+        <location filename="../../modules/convert/window.py" line="1842"/>
         <source>Sortie : {folder}</source>
         <translation>פלט: {folder}</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="569"/>
-        <location filename="../../modules/convert/window.py" line="1843"/>
+        <location filename="../../modules/convert/window.py" line="1855"/>
         <source>Choisir un dossier…</source>
         <translation>בחר תיקיה...</translation>
     </message>
     <message>
         <location filename="../../modules/convert/window.py" line="573"/>
-        <location filename="../../modules/convert/window.py" line="1845"/>
+        <location filename="../../modules/convert/window.py" line="1857"/>
         <source>Utiliser le dossier par défaut</source>
         <translation>השתמש בתיקיית ברירת המחדל</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1855"/>
+        <location filename="../../modules/convert/window.py" line="1867"/>
         <source>Importer des fichiers</source>
         <translation>ייבוא קבצים</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1864"/>
+        <location filename="../../modules/convert/window.py" line="1876"/>
         <source>Importer un dossier</source>
         <translation>ייבוא תיקייה</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1987"/>
+        <location filename="../../modules/convert/window.py" line="2000"/>
         <source>Codec indisponible</source>
         <translation>Codec לא זמין</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="1988"/>
+        <location filename="../../modules/convert/window.py" line="2001"/>
         <source>Impossible de démarrer : le codec choisi ne peut pas fonctionner ici.
 
 {details}
@@ -1493,7 +1561,7 @@ Choisissez un autre codec, ou vérifiez FFmpeg dans les Préférences.</source>
 בחר codec אחר, או סמן את FFmpeg בהעדפות.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2013"/>
+        <location filename="../../modules/convert/window.py" line="2026"/>
         <source>Le dossier de sortie est placé dans le dossier source :
 {source}
 
@@ -1508,17 +1576,17 @@ Continuer quand même ?</source>
 להמשיך בכל זאת?</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2026"/>
+        <location filename="../../modules/convert/window.py" line="2039"/>
         <source>{base} : {needed} requis, {free} libres</source>
         <translation>{base}: נדרש {needed}, {free} חינם</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2030"/>
+        <location filename="../../modules/convert/window.py" line="2043"/>
         <source>Espace disque faible</source>
         <translation>שטח דיסק נמוך</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2031"/>
+        <location filename="../../modules/convert/window.py" line="2044"/>
         <source>L&apos;espace libre du dossier de sortie semble insuffisant :
 
 {details}
@@ -1531,27 +1599,27 @@ La conversion peut échouer ou laisser des fichiers incomplets. Continuer ?</sou
 ההמרה עלולה להיכשל או להשאיר קבצים לא שלמים. להמשיך?</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2055"/>
+        <location filename="../../modules/convert/window.py" line="2068"/>
         <source>Préparation de la conversion…</source>
         <translation>מכין את ההמרה…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2209"/>
+        <location filename="../../modules/convert/window.py" line="2222"/>
         <source>Dossier de sortie à vérifier</source>
         <translation>תיקיית פלט לבדיקה</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2218"/>
+        <location filename="../../modules/convert/window.py" line="2231"/>
         <source>Vérification de la sortie : {paths}</source>
         <translation>בדיקת הפלט: {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2235"/>
+        <location filename="../../modules/convert/window.py" line="2248"/>
         <source>Aucun dossier de sortie à vérifier.</source>
         <translation>אין תיקיית פלט לבדיקה.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2249"/>
+        <location filename="../../modules/convert/window.py" line="2262"/>
         <source>
 
 {count} image(s) non contrôlée(s) : format non lisible par Pillow.</source>
@@ -1560,12 +1628,12 @@ La conversion peut échouer ou laisser des fichiers incomplets. Continuer ?</sou
 {count} תמונות לא מבוקרות: פורמט לא ניתן לקריאה על ידי Pillow.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2267"/>
+        <location filename="../../modules/convert/window.py" line="2280"/>
         <source>Aucun fichier n&apos;a pu être contrôlé.</source>
         <translation>לא ניתן היה לבדוק אף קובץ.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2268"/>
+        <location filename="../../modules/convert/window.py" line="2281"/>
         <source>
 
 Dossier(s) :
@@ -1576,12 +1644,12 @@ Dossier(s) :
 {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2272"/>
+        <location filename="../../modules/convert/window.py" line="2285"/>
         <source>Vérification : aucun fichier à contrôler dans : {paths}</source>
         <translation>אימות: אין קבצים לצ&apos;ק-אין: {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2275"/>
+        <location filename="../../modules/convert/window.py" line="2288"/>
         <source>Aucun fichier à vérifier.
 
 Dossier(s) :
@@ -1592,20 +1660,20 @@ Dossier(s) :
 {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2278"/>
+        <location filename="../../modules/convert/window.py" line="2291"/>
         <source>Vérification : {count} fichier(s) contrôlé(s), aucun fichier incomplet ou illisible.</source>
         <translation>בדיקה: נבדקו {count} קבצים, אין קובץ לא שלם או לא קריא.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2237"/>
-        <location filename="../../modules/convert/window.py" line="2266"/>
-        <location filename="../../modules/convert/window.py" line="2274"/>
-        <location filename="../../modules/convert/window.py" line="2281"/>
+        <location filename="../../modules/convert/window.py" line="2250"/>
+        <location filename="../../modules/convert/window.py" line="2279"/>
+        <location filename="../../modules/convert/window.py" line="2287"/>
+        <location filename="../../modules/convert/window.py" line="2294"/>
         <source>Vérifier la sortie</source>
         <translation>בדוק את הפלט</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2282"/>
+        <location filename="../../modules/convert/window.py" line="2295"/>
         <source>Aucun fichier incomplet ou corrompu n&apos;a été trouvé.
 
 {count} fichier(s) contrôlé(s) dans :
@@ -1616,32 +1684,32 @@ Dossier(s) :
 {paths}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2287"/>
+        <location filename="../../modules/convert/window.py" line="2300"/>
         <source>Vérification : {bad} fichier(s) suspect(s) sur {count} contrôlé(s) ; ne supprimez pas vos originaux.</source>
         <translation>בדיקה: {bad} קבצים חשודים מתוך {count} שנבדקו; אל תמחק את המקוריים.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2289"/>
+        <location filename="../../modules/convert/window.py" line="2302"/>
         <source>conversion interrompue (fichier temporaire)</source>
         <translation>המרה שהופסקה (קובץ זמני)</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2290"/>
+        <location filename="../../modules/convert/window.py" line="2303"/>
         <source>taille inattendue : fichier tronqué ?</source>
         <translation>גודל בלתי צפוי: קובץ קטוע?</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2296"/>
+        <location filename="../../modules/convert/window.py" line="2309"/>
         <source>… et {count} autre(s) fichier(s) suspect(s).</source>
         <translation>… ועוד {count} קבצים חשודים.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2299"/>
+        <location filename="../../modules/convert/window.py" line="2312"/>
         <source>Fichiers à vérifier</source>
         <translation>קבצים לבדיקה</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2300"/>
+        <location filename="../../modules/convert/window.py" line="2313"/>
         <source>{bad} fichier(s) de la sortie peuvent être incomplets ou corrompus.
 
 Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fichier n&apos;est touché et les originaux ne sont jamais concernés.</source>
@@ -1650,12 +1718,12 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 למחוק אותם? הם ייווצרו מחדש בהמרה הבאה; שום קובץ אחר לא נפגע והמקוריים לעולם אינם נפגעים.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2322"/>
+        <location filename="../../modules/convert/window.py" line="2335"/>
         <source>{path} : suppression impossible ({error}).</source>
         <translation>{path}: לא ניתן למחוק ({error}).</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/window.py" line="2325"/>
+        <location filename="../../modules/convert/window.py" line="2338"/>
         <source>{count} fichier(s) supprimé(s) ; relancez la conversion pour les recréer.</source>
         <translation>נמחקו {count} קבצים; הרץ שוב את ההמרה כדי ליצור אותם מחדש.</translation>
     </message>
@@ -1663,136 +1731,136 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>ConvertWorker</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="793"/>
+        <location filename="../../modules/convert/workers.py" line="790"/>
         <source>Copies</source>
         <translation>העתקות</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="793"/>
+        <location filename="../../modules/convert/workers.py" line="790"/>
         <source>Images</source>
         <translation>תמונות</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="794"/>
+        <location filename="../../modules/convert/workers.py" line="791"/>
         <source>Audios</source>
         <translation>אודיו</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="794"/>
+        <location filename="../../modules/convert/workers.py" line="791"/>
         <source>Vidéos</source>
         <translation>סרטונים</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="847"/>
+        <location filename="../../modules/convert/workers.py" line="844"/>
         <source>Étape {number}/{steps} · {label}</source>
         <translation>שלב {number}/{steps} · {label}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="852"/>
+        <location filename="../../modules/convert/workers.py" line="849"/>
         <source>reste ~{time}</source>
         <translation>נותרו ~{time}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="1212"/>
+        <location filename="../../modules/convert/workers.py" line="1172"/>
         <source>Vérification des fichiers déjà au format…</source>
         <translation>אימות קבצים שכבר בפורמט היעד…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="1234"/>
+        <location filename="../../modules/convert/workers.py" line="1194"/>
         <source>Vérification des fichiers déjà au format : {done}/{total}</source>
         <translation>אימות קבצים שכבר בפורמט היעד: {done}/{total}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="1259"/>
+        <location filename="../../modules/convert/workers.py" line="1219"/>
         <source>Analyse des JSON Takeout…</source>
         <translation>מנתח קובצי JSON Takeout…</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="1275"/>
+        <location filename="../../modules/convert/workers.py" line="1235"/>
         <source>Analyse des JSON Takeout : {done} JSON…</source>
         <translation>מנתח קובצי JSON Takeout: {done} JSON…</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="54"/>
-        <location filename="../../modules/convert/workers.py" line="918"/>
+        <location filename="../../modules/convert/workers.py" line="880"/>
         <source>Conversion impossible : {reason}</source>
         <translation>לא ניתן להמיר: {reason}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="1059"/>
+        <location filename="../../modules/convert/workers.py" line="1019"/>
         <source>Parallélisme : copies {copy} · images {image} · audios {audio} · vidéos {video} fichier(s) à la fois.</source>
         <translation>מקביליות: העתקות {copy} · תמונות {image} · שמע {audio} · סרטונים {video} קבצים בו-זמנית.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="1062"/>
+        <location filename="../../modules/convert/workers.py" line="1022"/>
         <source>vidéo</source>
         <translation>סרטון</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="1062"/>
+        <location filename="../../modules/convert/workers.py" line="1022"/>
         <source>image</source>
         <translation>תמונה</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="1067"/>
+        <location filename="../../modules/convert/workers.py" line="1027"/>
         <source>Parallélisme {kind} : {count} × {threads} threads pour {cpus} cœur(s) ; réduisez le nombre de fichiers simultanés ou le réglage Threads pour éviter la surcharge.</source>
         <translation>מקביליות {kind}: {count} × {threads} תהליכונים עבור {cpus} ליבות; הפחת את מספר הקבצים בו-זמניים או את הגדרת Threads כדי למנוע עומס יתר.</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="1080"/>
+        <location filename="../../modules/convert/workers.py" line="1040"/>
         <source>Étape {number}/{steps} : {label} ({count} fichier(s), {parallel} en parallèle).</source>
         <translation>שלב {number}/{steps}: {label} ({count} קבצים, {parallel} במקביל).</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="55"/>
-        <location filename="../../modules/convert/workers.py" line="1108"/>
+        <location filename="../../modules/convert/workers.py" line="1068"/>
         <source>{ok} converti(s), {copied} copié(s), {kept} source(s) conservée(s), {skipped} déjà converti(s), {unsupported} non pris en charge, {errors} erreur(s) ; gain : {gain}</source>
         <translation>הומרו {ok}, הועתקו {copied}, מקורות נשמרו {kept}, כבר הומרו {skipped}, לא נתמכים {unsupported}, {errors} שגיאות; רווח: {gain}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="59"/>
-        <location filename="../../modules/convert/workers.py" line="1116"/>
+        <location filename="../../modules/convert/workers.py" line="1076"/>
         <source> ; métadonnées Takeout : {ok}, sans JSON : {missing}</source>
         <translation> ; מטא-נתוני Takeout: {ok}, ללא JSON: {missing}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="61"/>
-        <location filename="../../modules/convert/workers.py" line="1120"/>
+        <location filename="../../modules/convert/workers.py" line="1080"/>
         <source> ; JSON Takeout non recopiés : {count}</source>
         <translation> ; קובצי JSON של Takeout שלא הועתקו: {count}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="62"/>
-        <location filename="../../modules/convert/workers.py" line="1123"/>
+        <location filename="../../modules/convert/workers.py" line="1083"/>
         <source> ; métadonnées d&apos;origine recopiées : {count}</source>
         <translation> ; מטא-נתונים מקוריים שהועתקו: {count}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="63"/>
-        <location filename="../../modules/convert/workers.py" line="1127"/>
+        <location filename="../../modules/convert/workers.py" line="1087"/>
         <source> ; métadonnées non recopiées : {count}</source>
         <translation> ; מטא-נתונים שלא הועתקו: {count}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="64"/>
-        <location filename="../../modules/convert/workers.py" line="1131"/>
+        <location filename="../../modules/convert/workers.py" line="1091"/>
         <source> ; pistes audio ignorées : {count}</source>
         <translation> ; רצועות אודיו שדילג עליהן: {count}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="65"/>
-        <location filename="../../modules/convert/workers.py" line="1135"/>
+        <location filename="../../modules/convert/workers.py" line="1095"/>
         <source> ; sous-titres ignorés : {count}</source>
         <translation> ; כתוביות שדולגו: {count}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="66"/>
-        <location filename="../../modules/convert/workers.py" line="1139"/>
+        <location filename="../../modules/convert/workers.py" line="1099"/>
         <source> ; champs Takeout non inscriptibles : {count}</source>
         <translation> ; שדות Takeout שלא ניתן לכתוב: {count}</translation>
     </message>
     <message>
-        <location filename="../../modules/convert/workers.py" line="1295"/>
+        <location filename="../../modules/convert/workers.py" line="1255"/>
         <source>JSON Takeout</source>
         <translation>JSON Takeout</translation>
     </message>
@@ -1800,7 +1868,7 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>CopyFeedbackButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="1927"/>
+        <location filename="../../ui/controls.py" line="1946"/>
         <source>Copié</source>
         <translation>הועתק</translation>
     </message>
@@ -1808,12 +1876,12 @@ Les supprimer ? Ils seront recréés à la prochaine conversion ; aucun autre fi
 <context>
     <name>CountdownButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2480"/>
+        <location filename="../../ui/controls.py" line="2529"/>
         <source>Cliquez pour lancer dans 10 secondes. Cliquez à nouveau ou maintenez le bouton appuyé pour annuler le compte à rebours.</source>
         <translation>לחצו כדי להתחיל בעוד 10 שניות. לחצו שוב או החזיקו את הכפתור לחוץ כדי לבטל את הספירה לאחור.</translation>
     </message>
     <message>
-        <location filename="../../ui/controls.py" line="2679"/>
+        <location filename="../../ui/controls.py" line="2728"/>
         <source>Temps restant : {seconds} s</source>
         <translation>זמן שנותר: {seconds} שניות</translation>
     </message>
@@ -3126,7 +3194,7 @@ Cette opération est irréversible.</source>
 <context>
     <name>HoldConfirmButton</name>
     <message>
-        <location filename="../../ui/controls.py" line="2155"/>
+        <location filename="../../ui/controls.py" line="2183"/>
         <source>Maintenez le bouton appuyé pour confirmer.</source>
         <translation>לחץ והחזק את הלחצן כדי לאשר.</translation>
     </message>
@@ -3134,7 +3202,7 @@ Cette opération est irréversible.</source>
 <context>
     <name>ImagePreview</name>
     <message>
-        <location filename="../../ui/media_preview.py" line="1233"/>
+        <location filename="../../ui/media_preview.py" line="1234"/>
         <source>Chargement…</source>
         <translation>טוען...</translation>
     </message>
@@ -3232,8 +3300,8 @@ Cette opération est irréversible.</source>
     <name>ModuleWindow</name>
     <message>
         <location filename="../../ui/module_window.py" line="240"/>
-        <location filename="../../ui/module_window.py" line="575"/>
-        <location filename="../../ui/module_window.py" line="582"/>
+        <location filename="../../ui/module_window.py" line="578"/>
+        <location filename="../../ui/module_window.py" line="585"/>
         <source>Journal</source>
         <translation>יומן</translation>
     </message>
@@ -3245,19 +3313,19 @@ Cette opération est irréversible.</source>
     <message>
         <location filename="../../ui/module_window.py" line="69"/>
         <location filename="../../ui/module_window.py" line="245"/>
-        <location filename="../../ui/module_window.py" line="471"/>
+        <location filename="../../ui/module_window.py" line="474"/>
         <source>Aide</source>
         <translation>עזרה</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="66"/>
-        <location filename="../../ui/module_window.py" line="444"/>
+        <location filename="../../ui/module_window.py" line="447"/>
         <source>Afficher / masquer le journal</source>
         <translation>הצג/הסתר יומן</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="67"/>
-        <location filename="../../ui/module_window.py" line="446"/>
+        <location filename="../../ui/module_window.py" line="449"/>
         <source>Basculer entre thème sombre et clair</source>
         <translation>מעבר בין נושא כהה לבהיר</translation>
     </message>
@@ -3268,7 +3336,7 @@ Cette opération est irréversible.</source>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="349"/>
-        <location filename="../../ui/module_window.py" line="458"/>
+        <location filename="../../ui/module_window.py" line="461"/>
         <source>Démarrer</source>
         <translation>התחל</translation>
     </message>
@@ -3280,8 +3348,8 @@ Cette opération est irréversible.</source>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="354"/>
-        <location filename="../../ui/module_window.py" line="432"/>
-        <location filename="../../ui/module_window.py" line="460"/>
+        <location filename="../../ui/module_window.py" line="435"/>
+        <location filename="../../ui/module_window.py" line="463"/>
         <source>Annuler</source>
         <translation>ביטול</translation>
     </message>
@@ -3292,14 +3360,14 @@ Cette opération est irréversible.</source>
         <translation>בטל את העבודה הנוכחית</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="380"/>
+        <location filename="../../ui/module_window.py" line="383"/>
         <source>Principale</source>
         <translation>ראשי</translation>
     </message>
     <message>
         <location filename="../../ui/module_window.py" line="68"/>
-        <location filename="../../ui/module_window.py" line="391"/>
-        <location filename="../../ui/module_window.py" line="404"/>
+        <location filename="../../ui/module_window.py" line="394"/>
+        <location filename="../../ui/module_window.py" line="407"/>
         <source>Préférences…</source>
         <translation>העדפות...</translation>
     </message>
@@ -3330,136 +3398,136 @@ Cette opération est irréversible.</source>
         <translation>שגיאות</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/workers.py" line="882"/>
+        <location filename="../../modules/tags/workers.py" line="899"/>
         <location filename="../../ui/module_window.py" line="172"/>
         <source>Traitement en cours…</source>
         <translation>העיבוד מתבצע…</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="392"/>
+        <location filename="../../ui/module_window.py" line="395"/>
         <source>Langue, thème, taille du texte, outils externes</source>
         <translation>שפה, נושא, גודל טקסט, כלים חיצוניים</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="400"/>
+        <location filename="../../ui/module_window.py" line="403"/>
         <source>Azimut</source>
         <translation>אזימוט</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="401"/>
-        <location filename="../../ui/module_window.py" line="507"/>
+        <location filename="../../ui/module_window.py" line="404"/>
+        <location filename="../../ui/module_window.py" line="510"/>
         <source>À propos d&apos;Azimut</source>
         <translation>על אזימוט</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="407"/>
+        <location filename="../../ui/module_window.py" line="410"/>
         <source>Vérifier les mises à jour…</source>
         <translation>בדוק אם יש עדכונים...</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="410"/>
+        <location filename="../../ui/module_window.py" line="413"/>
         <source>Quitter</source>
         <translation>יציאה</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="415"/>
+        <location filename="../../ui/module_window.py" line="418"/>
         <source>Fichier</source>
         <translation>קובץ</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="416"/>
+        <location filename="../../ui/module_window.py" line="419"/>
         <source>Ajouter des fichiers…</source>
         <translation>הוסף קבצים...</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="418"/>
+        <location filename="../../ui/module_window.py" line="421"/>
         <source>Ajouter un dossier…</source>
         <translation>הוסף תיקיה...</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="425"/>
+        <location filename="../../ui/module_window.py" line="428"/>
         <source>Édition</source>
         <translation>עריכה</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="426"/>
-        <location filename="../../ui/module_window.py" line="491"/>
+        <location filename="../../ui/module_window.py" line="429"/>
+        <location filename="../../ui/module_window.py" line="494"/>
         <source>Annuler le dernier renommage</source>
         <translation>בטל את שינוי השם האחרון</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="433"/>
+        <location filename="../../ui/module_window.py" line="436"/>
         <source>Rétablir</source>
         <translation>בצע שוב</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="434"/>
+        <location filename="../../ui/module_window.py" line="437"/>
         <source>Couper</source>
         <translation>גזור</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="435"/>
+        <location filename="../../ui/module_window.py" line="438"/>
         <source>Copier</source>
         <translation>העתק</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="436"/>
+        <location filename="../../ui/module_window.py" line="439"/>
         <source>Coller</source>
         <translation>הדבק</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="437"/>
+        <location filename="../../ui/module_window.py" line="440"/>
         <source>Tout sélectionner</source>
         <translation>בחר הכל</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="443"/>
+        <location filename="../../ui/module_window.py" line="446"/>
         <source>Présentation</source>
         <translation>תצוגה</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="450"/>
+        <location filename="../../ui/module_window.py" line="453"/>
         <source>Agrandir le texte</source>
         <translation>הגדל טקסט</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="453"/>
+        <location filename="../../ui/module_window.py" line="456"/>
         <source>Réduire le texte</source>
         <translation>צמצם טקסט</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="457"/>
+        <location filename="../../ui/module_window.py" line="460"/>
         <source>Traitement</source>
         <translation>עיבוד</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="463"/>
+        <location filename="../../ui/module_window.py" line="466"/>
         <source>Fenêtre</source>
         <translation>חלון</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="464"/>
+        <location filename="../../ui/module_window.py" line="467"/>
         <source>Réduire</source>
         <translation>מזער</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="467"/>
+        <location filename="../../ui/module_window.py" line="470"/>
         <source>Zoom</source>
         <translation>זום</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="472"/>
-        <location filename="../../ui/module_window.py" line="1337"/>
+        <location filename="../../ui/module_window.py" line="475"/>
+        <location filename="../../ui/module_window.py" line="1347"/>
         <source>Raccourcis clavier</source>
         <translation>קיצורי מקלדת</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="500"/>
+        <location filename="../../ui/module_window.py" line="503"/>
         <source>Vider la liste</source>
         <translation>נקה את הרשימה</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="501"/>
+        <location filename="../../ui/module_window.py" line="504"/>
         <source>Voulez-vous vraiment vider la liste ?
 
 Les fichiers ne seront pas modifiés.</source>
@@ -3468,102 +3536,102 @@ Les fichiers ne seront pas modifiés.</source>
 הקבצים לא ישונו.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="576"/>
+        <location filename="../../ui/module_window.py" line="579"/>
         <source>Historique</source>
         <translation>היסטוריה</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="578"/>
+        <location filename="../../ui/module_window.py" line="581"/>
         <source>Effacer le journal</source>
         <translation>נקה יומן</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="783"/>
+        <location filename="../../ui/module_window.py" line="789"/>
         <source>{name} est introuvable.
 Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>{name} לא נמצא. 
 התקן אותו או הגדר את הנתיב שלו בהעדפות.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="832"/>
+        <location filename="../../ui/module_window.py" line="838"/>
         <source>Un traitement est déjà en cours : nouvelle demande ignorée.</source>
         <translation>פעולה כבר פועלת: הבקשה החדשה דולגה.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="921"/>
+        <location filename="../../ui/module_window.py" line="928"/>
         <source>Annulation demandée…</source>
         <translation>התבקש ביטול...</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="960"/>
-        <location filename="../../ui/module_window.py" line="1079"/>
+        <location filename="../../ui/module_window.py" line="967"/>
+        <location filename="../../ui/module_window.py" line="1086"/>
         <source>Traitement terminé.</source>
         <translation>העיבוד הושלם.</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="48"/>
-        <location filename="../../ui/module_window.py" line="965"/>
+        <location filename="../../ui/module_window.py" line="972"/>
         <source>Traitement annulé.</source>
         <translation>העיבוד בוטל.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="970"/>
+        <location filename="../../ui/module_window.py" line="977"/>
         <source>Échec du traitement : {message}</source>
         <translation>העיבוד נכשל: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1072"/>
+        <location filename="../../ui/module_window.py" line="1079"/>
         <source>Erreur interne : {error}</source>
         <translation>שגיאה פנימית: {error}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="49"/>
-        <location filename="../../ui/module_window.py" line="1083"/>
+        <location filename="../../ui/module_window.py" line="1090"/>
         <source>Échec : {reason}</source>
         <translation>נכשל: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1315"/>
+        <location filename="../../ui/module_window.py" line="1325"/>
         <source>Entrée</source>
         <translation>Enter</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1316"/>
+        <location filename="../../ui/module_window.py" line="1326"/>
         <source>Échap</source>
         <translation>Esc</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1324"/>
+        <location filename="../../ui/module_window.py" line="1334"/>
         <source>Plein écran</source>
         <translation>מסך מלא</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1334"/>
+        <location filename="../../ui/module_window.py" line="1344"/>
         <source>Aide — {name}</source>
         <translation>עזרה — {name}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1336"/>
+        <location filename="../../ui/module_window.py" line="1346"/>
         <source>{app} · version {version}</source>
         <translation>{app} · גרסה {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="421"/>
+        <location filename="../../ui/module_window.py" line="424"/>
         <source>Fermer</source>
         <translation>סגור</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1343"/>
+        <location filename="../../ui/module_window.py" line="1353"/>
         <source>Ouvrir les conseils : {section}</source>
         <translation>פתיחת טיפים: {section}</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1448"/>
+        <location filename="../../ui/module_window.py" line="1458"/>
         <source>Un traitement est en cours : dépôt ignoré.</source>
         <translation>פעולה כבר פועלת: הקובץ שנגרר דולג.</translation>
     </message>
     <message>
-        <location filename="../../ui/module_window.py" line="1480"/>
+        <location filename="../../ui/module_window.py" line="1490"/>
         <source>Fermeture reportée : le traitement doit s&apos;arrêter.</source>
         <translation>סגירה נדחתה: יש להפסיק את העיבוד.</translation>
     </message>
@@ -3604,48 +3672,48 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>OlderVersionsDialog</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1375"/>
+        <location filename="../../ui/updates_ui.py" line="1597"/>
         <source>Choisissez une version antérieure à celle qui est installée.</source>
         <translation>בחרו גרסה ישנה יותר מהגרסה המותקנת.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1379"/>
-        <location filename="../../ui/updates_ui.py" line="1434"/>
+        <location filename="../../ui/updates_ui.py" line="1601"/>
+        <location filename="../../ui/updates_ui.py" line="1656"/>
         <source>Chargement des anciennes versions…</source>
         <translation>טוען גרסאות ישנות יותר…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1385"/>
+        <location filename="../../ui/updates_ui.py" line="1607"/>
         <source>Version à installer</source>
         <translation>גרסה להתקנה</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1398"/>
+        <location filename="../../ui/updates_ui.py" line="1620"/>
         <source>Réessayer</source>
         <translation>נסו שוב</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1405"/>
+        <location filename="../../ui/updates_ui.py" line="1627"/>
         <source>Installer cette version</source>
         <translation>התקינו את הגרסה הזאת</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1459"/>
+        <location filename="../../ui/updates_ui.py" line="1681"/>
         <source>Aucune version plus ancienne n&apos;est publiée.</source>
         <translation>אין גרסה קודמת שפורסמה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1480"/>
+        <location filename="../../ui/updates_ui.py" line="1702"/>
         <source>Impossible de charger les anciennes versions : {message}</source>
         <translation>לא ניתן היה לטעון גרסאות ישנות יותר: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1501"/>
+        <location filename="../../ui/updates_ui.py" line="1723"/>
         <source>Vérification de la version…</source>
         <translation>בודק את הגרסה…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1528"/>
+        <location filename="../../ui/updates_ui.py" line="1750"/>
         <source>Impossible de vérifier cette version : {message}</source>
         <translation>לא ניתן היה לבדוק את הגרסה הזאת: {message}</translation>
     </message>
@@ -3664,22 +3732,22 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     </message>
     <message>
         <location filename="../../ui/media_preview.py" line="1105"/>
-        <location filename="../../ui/media_preview.py" line="1172"/>
+        <location filename="../../ui/media_preview.py" line="1173"/>
         <source>Afficher le dossier</source>
         <translation>הצג תיקיה</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1179"/>
+        <location filename="../../ui/media_preview.py" line="1180"/>
         <source>Impossible d&apos;ouvrir : {target}</source>
         <translation>לא ניתן לפתוח: {target}</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1181"/>
+        <location filename="../../ui/media_preview.py" line="1182"/>
         <source>Ouverture impossible</source>
         <translation>לא ניתן לפתוח</translation>
     </message>
     <message>
-        <location filename="../../ui/media_preview.py" line="1182"/>
+        <location filename="../../ui/media_preview.py" line="1183"/>
         <source>Aucune application n&apos;est associée à ce fichier :
 {name}</source>
         <translation>אין יישום משויך לקובץ הזה:
@@ -3810,7 +3878,7 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>✔ {source}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1223"/>
+        <location filename="../../ui/preferences_dialog.py" line="1263"/>
         <source>Préférences</source>
         <translation>העדפות</translation>
     </message>
@@ -3818,12 +3886,12 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>PreferencesPage</name>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="703"/>
+        <location filename="../../ui/preferences_dialog.py" line="730"/>
         <source>… non vérifié</source>
         <translation>…לא מאומת</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="829"/>
+        <location filename="../../ui/preferences_dialog.py" line="856"/>
         <source>Détection en cours…</source>
         <translation>מזהה...</translation>
     </message>
@@ -3839,288 +3907,288 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
     </message>
     <message>
         <location filename="../../ui/preferences_dialog.py" line="157"/>
-        <location filename="../../ui/preferences_dialog.py" line="236"/>
+        <location filename="../../ui/preferences_dialog.py" line="235"/>
         <source>Apparence</source>
         <translation>הופעה</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1367"/>
-        <location filename="../../ui/preferences_dialog.py" line="162"/>
+        <location filename="../../ui/preferences_dialog.py" line="170"/>
         <source>Système</source>
         <translation>מערכת</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1368"/>
-        <location filename="../../ui/preferences_dialog.py" line="163"/>
+        <location filename="../../ui/preferences_dialog.py" line="171"/>
         <source>Sombre</source>
         <translation>כהה</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1369"/>
-        <location filename="../../ui/preferences_dialog.py" line="164"/>
+        <location filename="../../ui/preferences_dialog.py" line="172"/>
         <source>Clair</source>
         <translation>בהיר</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1371"/>
-        <location filename="../../ui/preferences_dialog.py" line="180"/>
+        <location filename="../../ui/preferences_dialog.py" line="182"/>
         <source>Kit de couleurs</source>
         <translation>ערכת צבע</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="574"/>
+        <location filename="../../ui/theme.py" line="575"/>
         <source>Azimut</source>
         <translation>Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="575"/>
+        <location filename="../../ui/theme.py" line="576"/>
         <source>Lagon</source>
         <translation>Lagon</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="576"/>
+        <location filename="../../ui/theme.py" line="577"/>
         <source>Aurore</source>
         <translation>Aurore</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="577"/>
+        <location filename="../../ui/theme.py" line="578"/>
         <source>Signal</source>
         <translation>Signal</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="578"/>
+        <location filename="../../ui/theme.py" line="579"/>
         <source>Absinthe</source>
         <translation>Absinthe</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="589"/>
+        <location filename="../../ui/theme.py" line="590"/>
         <source>Basic</source>
         <translation>Basic</translation>
     </message>
     <message>
-        <location filename="../../ui/theme.py" line="590"/>
+        <location filename="../../ui/theme.py" line="591"/>
         <source>Neumorphism</source>
         <translation>Neumorphism</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1375"/>
-        <location filename="../../ui/preferences_dialog.py" line="179"/>
+        <location filename="../../ui/preferences_dialog.py" line="181"/>
         <source>Kit de couleurs de l&apos;interface. Le mode clair ou sombre reste réglé par « Thème ».</source>
         <translation>ערכת צבע ממשק. מצב בהיר או כהה נשאר מוגדר על ידי &quot;נושא&quot;.</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1378"/>
-        <location filename="../../ui/preferences_dialog.py" line="192"/>
+        <location filename="../../ui/preferences_dialog.py" line="191"/>
         <source>Style</source>
         <translation>סגנון</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1382"/>
-        <location filename="../../ui/preferences_dialog.py" line="190"/>
+        <location filename="../../ui/preferences_dialog.py" line="189"/>
         <source>Style de l&apos;interface : Basic garde les surfaces actuelles ; Neumorphism sculpte les contrôles dans des reliefs doux, à ombres claires et sombres.</source>
         <translation>סגנון הממשק: Basic שומר על המשטחים הנוכחיים; Neumorphism מפסל את הפקדים לתבליטים רכים עם צללים בהירים וכהים.</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1387"/>
-        <location filename="../../ui/preferences_dialog.py" line="220"/>
+        <location filename="../../ui/preferences_dialog.py" line="222"/>
         <source>Sélection de ligne</source>
         <translation>סימון שורה</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1390"/>
-        <location filename="../../ui/preferences_dialog.py" line="213"/>
+        <location filename="../../ui/preferences_dialog.py" line="215"/>
         <source>Barre</source>
         <translation>פס</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1392"/>
-        <location filename="../../ui/preferences_dialog.py" line="214"/>
+        <location filename="../../ui/preferences_dialog.py" line="216"/>
         <source>Encadré</source>
         <translation>מסגרת</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1393"/>
-        <location filename="../../ui/preferences_dialog.py" line="218"/>
+        <location filename="../../ui/preferences_dialog.py" line="220"/>
         <source>Marque la ligne choisie dans les tableaux et les arbres : barre orange à gauche, ou fin encadrement orange.</source>
         <translation>מסמן את השורה הנבחרת בטבלאות ובעצים: פס כתום משמאל או מסגרת כתומה דקה.</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="943"/>
         <location filename="../../launcher/welcome_dialog.py" line="1365"/>
-        <location filename="../../ui/preferences_dialog.py" line="172"/>
+        <location filename="../../ui/preferences_dialog.py" line="174"/>
         <source>Thème</source>
         <translation>ערכת נושא</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="197"/>
+        <location filename="../../ui/preferences_dialog.py" line="199"/>
         <source>Taille du texte</source>
         <translation>גודל טקסט</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1405"/>
-        <location filename="../../ui/preferences_dialog.py" line="200"/>
+        <location filename="../../ui/preferences_dialog.py" line="202"/>
         <source>Papicons</source>
         <translation>Papicons</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1407"/>
-        <location filename="../../ui/preferences_dialog.py" line="201"/>
+        <location filename="../../ui/preferences_dialog.py" line="203"/>
         <source>Solar</source>
         <translation>Solar</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1409"/>
-        <location filename="../../ui/preferences_dialog.py" line="202"/>
+        <location filename="../../ui/preferences_dialog.py" line="204"/>
         <source>Vadivam</source>
         <translation>Vadivam</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1411"/>
-        <location filename="../../ui/preferences_dialog.py" line="203"/>
+        <location filename="../../ui/preferences_dialog.py" line="205"/>
         <source>Lucide Animées</source>
         <translation>Lucide מונפשים</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="206"/>
+        <location filename="../../ui/preferences_dialog.py" line="208"/>
         <source>Papicons : icônes pleines historiques. Lucide Animées : icônes au trait, animées au survol (sans animation si « Réduire les animations » est actif).</source>
         <translation>Papicons: סמלים מלאים קלאסיים. Lucide מונפשים: סמלי קו, מונפשים במעבר עכבר (ללא אנימציה אם האנימציות מוקטנות).</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1019"/>
         <location filename="../../launcher/welcome_dialog.py" line="1402"/>
-        <location filename="../../ui/preferences_dialog.py" line="210"/>
+        <location filename="../../ui/preferences_dialog.py" line="212"/>
         <source>Icônes</source>
         <translation>סמלים</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="240"/>
-        <location filename="../../ui/preferences_dialog.py" line="269"/>
+        <location filename="../../ui/preferences_dialog.py" line="239"/>
+        <location filename="../../ui/preferences_dialog.py" line="268"/>
         <source>Accessibilité</source>
         <translation>נגישות</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1413"/>
-        <location filename="../../ui/preferences_dialog.py" line="243"/>
+        <location filename="../../ui/preferences_dialog.py" line="242"/>
         <source>Réduire les animations</source>
         <translation>צמצם אנימציות</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1414"/>
-        <location filename="../../ui/preferences_dialog.py" line="245"/>
+        <location filename="../../ui/preferences_dialog.py" line="244"/>
         <source>Coupe les animations de capsule, d&apos;en-tête et les icônes d&apos;onglet animées.</source>
         <translation>חותך אנימציות קפסולה, אנימציות כותרות ואייקוני כרטיסיות מונפשים.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="246"/>
+        <location filename="../../ui/preferences_dialog.py" line="245"/>
         <source>Réduire la transparence</source>
         <translation>צמצם את השקיפות</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="248"/>
+        <location filename="../../ui/preferences_dialog.py" line="247"/>
         <source>Rend opaques les surfaces en verre : barres, cartes et dialogues restent nets.</source>
         <translation>הופך את משטחי הזכוכית לאטומים: ברים, קלפים ודיאלוגים נשארים ברורים.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="249"/>
+        <location filename="../../ui/preferences_dialog.py" line="248"/>
         <source>Contraste élevé</source>
         <translation>ניגודיות גבוהה</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="251"/>
+        <location filename="../../ui/preferences_dialog.py" line="250"/>
         <source>Renforce les liserés et l&apos;anneau de focus pour les personnes à basse vision.</source>
         <translation>מחזק את הגבולות ואת טבעת המיקוד לאנשים עם ראייה לקויה.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="260"/>
+        <location filename="../../ui/preferences_dialog.py" line="259"/>
         <source>Tant qu&apos;une option n&apos;est pas modifiée ici, elle suit le réglage d&apos;accessibilité du système lorsqu&apos;il est disponible.</source>
         <translation>עד שתשנה אפשרות כאן, היא פועלת לפי הגדרת הנגישות של המערכת כאשר היא זמינה.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="316"/>
+        <location filename="../../ui/preferences_dialog.py" line="329"/>
         <source>Retire Azimut de cet ordinateur (paquet, AppImage, archive, Windows, macOS ou Microsoft Store). Vos préférences, votre historique et vos fichiers ne sont pas supprimés.</source>
         <translation>הסר את Azimut ממחשב זה (חבילה, AppImage, ארכיון, Windows, macOS או Microsoft Store). ההעדפות, ההיסטוריה והקבצים שלך לא יימחקו.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="329"/>
-        <location filename="../../ui/preferences_dialog.py" line="350"/>
+        <location filename="../../ui/preferences_dialog.py" line="342"/>
+        <location filename="../../ui/preferences_dialog.py" line="363"/>
         <source>Langue</source>
         <translation>שפה</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1357"/>
-        <location filename="../../ui/preferences_dialog.py" line="335"/>
+        <location filename="../../ui/preferences_dialog.py" line="348"/>
         <source>Langue de l&apos;interface</source>
         <translation>שפת ממשק</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="341"/>
+        <location filename="../../ui/preferences_dialog.py" line="354"/>
         <source>« Automatique » suit la langue du système. Les langues marquées « traduction à venir » n&apos;ont pas encore de catalogue : l&apos;anglais, puis le français, sont utilisés. Le changement prend effet au prochain démarrage d&apos;Azimut.</source>
         <translation>&quot;אוטומטי&quot; עוקב אחר שפת המערכת. לשפות המסומנות &quot;תרגום עתידי&quot; אין עדיין קטלוג: משתמשים באנגלית ולאחר מכן בצרפתית. השינוי ייכנס לתוקף בפעם הבאה שתפעיל את Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="354"/>
-        <location filename="../../ui/preferences_dialog.py" line="409"/>
+        <location filename="../../ui/preferences_dialog.py" line="367"/>
+        <location filename="../../ui/preferences_dialog.py" line="422"/>
         <source>Outils externes</source>
         <translation>כלים חיצוניים</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="356"/>
+        <location filename="../../ui/preferences_dialog.py" line="369"/>
         <source>Un exemplaire embarqué est utilisé en priorité ; sinon le chemin saisi, puis le PATH du système. Les changements sont enregistrés avec « Enregistrer ».</source>
         <translation>עותק מובנה משמש בראש סדר העדיפויות; אחרת הנתיב נכנס, ואז מערכת PATH. השינויים נשמרים באמצעות &quot;שמור&quot;.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="373"/>
+        <location filename="../../ui/preferences_dialog.py" line="386"/>
         <source>Tous les fichiers (*)</source>
         <translation>כל הקבצים (*)</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="364"/>
-        <location filename="../../ui/preferences_dialog.py" line="831"/>
+        <location filename="../../ui/preferences_dialog.py" line="377"/>
+        <location filename="../../ui/preferences_dialog.py" line="858"/>
         <source>Détecter</source>
         <translation>זהה</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="442"/>
-        <location filename="../../ui/preferences_dialog.py" line="1177"/>
+        <location filename="../../ui/preferences_dialog.py" line="455"/>
+        <location filename="../../ui/preferences_dialog.py" line="1215"/>
         <source>Préférences enregistrées.</source>
         <translation>ההעדפות נשמרו.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="447"/>
+        <location filename="../../ui/preferences_dialog.py" line="460"/>
         <source>Annuler</source>
         <translation>ביטול</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="451"/>
-        <location filename="../../ui/preferences_dialog.py" line="644"/>
+        <location filename="../../ui/preferences_dialog.py" line="464"/>
+        <location filename="../../ui/preferences_dialog.py" line="671"/>
         <source>Enregistrer</source>
         <translation>שמור</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1450"/>
         <location filename="../../launcher/welcome_dialog.py" line="1479"/>
-        <location filename="../../ui/preferences_dialog.py" line="587"/>
+        <location filename="../../ui/preferences_dialog.py" line="600"/>
         <source>Automatique (système)</source>
         <translation>אוטומטי (מערכת)</translation>
     </message>
     <message>
         <location filename="../../launcher/welcome_dialog.py" line="1482"/>
-        <location filename="../../ui/preferences_dialog.py" line="588"/>
+        <location filename="../../ui/preferences_dialog.py" line="601"/>
         <source>Suit la langue de l&apos;interface du système.</source>
         <translation>עוקב אחר שפת ממשק המערכת.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="596"/>
+        <location filename="../../ui/preferences_dialog.py" line="609"/>
         <source>{language} : catalogue à venir, repli sur l&apos;anglais puis le français.</source>
         <translation>{language}: קטלוג יבוא, חזור על אנגלית ואז צרפתית.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="644"/>
+        <location filename="../../ui/preferences_dialog.py" line="671"/>
         <source>Enregistrer et relancer</source>
         <translation>שמור והפעל מחדש</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="228"/>
+        <location filename="../../ui/preferences_dialog.py" line="227"/>
         <source>Aperçu en direct</source>
         <translation>תצוגה מקדימה חיה</translation>
     </message>
@@ -4130,227 +4198,237 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
         <translation>קטעי העדפות</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="209"/>
+        <location filename="../../ui/preferences_dialog.py" line="211"/>
         <source>Solar : icônes pleines modernes (style Bold). Vadivam : icônes au trait.</source>
         <translation>Solar: סמלים מלאים מודרניים (סגנון Bold). Vadivam: סמלי קו.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="273"/>
-        <location filename="../../ui/preferences_dialog.py" line="283"/>
+        <location filename="../../ui/preferences_dialog.py" line="272"/>
+        <location filename="../../ui/preferences_dialog.py" line="282"/>
         <source>Notifications</source>
         <translation>התראות</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="274"/>
+        <location filename="../../ui/preferences_dialog.py" line="273"/>
         <source>Son des notifications</source>
         <translation>צליל התראה</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="276"/>
+        <location filename="../../ui/preferences_dialog.py" line="275"/>
         <source>Joue un son court lorsqu&apos;un traitement se termine.</source>
         <translation>משמיע צליל קצר בסיום פעולה.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="287"/>
-        <location filename="../../ui/preferences_dialog.py" line="325"/>
-        <location filename="../../ui/preferences_dialog.py" line="978"/>
+        <location filename="../../ui/preferences_dialog.py" line="286"/>
+        <location filename="../../ui/preferences_dialog.py" line="338"/>
+        <location filename="../../ui/preferences_dialog.py" line="1005"/>
         <source>Mises à jour</source>
         <translation>עדכונים</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="288"/>
+        <location filename="../../ui/preferences_dialog.py" line="287"/>
         <source>Rechercher les mises à jour automatiquement</source>
         <translation>בדוק אם יש עדכונים באופן אוטומטי</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="291"/>
+        <location filename="../../ui/preferences_dialog.py" line="290"/>
         <source>Azimut vérifie au plus une fois par jour, sans envoyer de données personnelles.</source>
         <translation>Azimut בודק לכל היותר פעם ביום, מבלי לשלוח נתונים אישיים.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="296"/>
+        <location filename="../../ui/preferences_dialog.py" line="295"/>
         <source>La vérification contacte GitHub et ne télécharge rien sans votre accord. Aucune donnée d&apos;utilisation n&apos;est envoyée.</source>
         <translation>אימות יוצר קשר עם GitHub ואינו מעלה שום דבר ללא הסכמתך. לא נשלחים נתוני שימוש.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="301"/>
+        <location filename="../../ui/preferences_dialog.py" line="300"/>
         <source>Vérifier maintenant</source>
         <translation>בדוק עכשיו</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="305"/>
+        <location filename="../../ui/preferences_dialog.py" line="304"/>
         <source>Choisir une ancienne version…</source>
         <translation>בחירת גרסה ישנה יותר…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="311"/>
+        <location filename="../../ui/preferences_dialog.py" line="324"/>
         <source>Désinstaller Azimut…</source>
         <translation>הסר את Azimut…</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="647"/>
+        <location filename="../../ui/preferences_dialog.py" line="674"/>
         <source>Enregistre les préférences et redémarre Azimut pour les appliquer.</source>
         <translation>שומר את ההעדפות ומפעיל מחדש את Azimut כדי להחיל אותן.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="726"/>
+        <location filename="../../ui/preferences_dialog.py" line="753"/>
         <source>… vérification</source>
         <translation>… אימות</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="727"/>
+        <location filename="../../ui/preferences_dialog.py" line="754"/>
         <source>Exécution du binaire saisi pour lire sa version.</source>
         <translation>ביצוע הקובץ הבינארי שהוזן כדי לקרוא את הגרסה שלו.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="776"/>
+        <location filename="../../ui/preferences_dialog.py" line="803"/>
         <source>✔ saisi</source>
         <translation>✔ נכנסו</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="777"/>
+        <location filename="../../ui/preferences_dialog.py" line="804"/>
         <source>Chemin saisi, pas encore enregistré.</source>
         <translation>הנתיב הוזן, עדיין לא נשמר.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="779"/>
+        <location filename="../../ui/preferences_dialog.py" line="806"/>
         <source>✖ chemin saisi inutilisable</source>
         <translation>✖ הנתיב שנכנס אינו שמיש</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="780"/>
+        <location filename="../../ui/preferences_dialog.py" line="807"/>
         <source>Le fichier saisi n&apos;a pas pu être exécuté.</source>
         <translation>לא ניתן היה לבצע את הקובץ שהוזן.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="841"/>
+        <location filename="../../ui/preferences_dialog.py" line="868"/>
         <source>✖ détection impossible</source>
         <translation>✖ איתור בלתי אפשרי</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="842"/>
+        <location filename="../../ui/preferences_dialog.py" line="869"/>
         <source>La détection a échoué (voir le journal).</source>
         <translation>הזיהוי נכשל (ראה יומן).</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="979"/>
+        <location filename="../../ui/preferences_dialog.py" line="1006"/>
         <source>Les anciennes versions ne sont pas proposées pour cette installation.</source>
         <translation>גרסאות ישנות יותר אינן מוצעות עבור התקנה זאת.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="999"/>
+        <location filename="../../ui/preferences_dialog.py" line="1026"/>
         <source>Le gestionnaire de paquets requis ou l&apos;autorisation administrateur est indisponible. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>מנהל החבילות הנדרש או הרשאת המנהל אינם זמינים. הסר את Azimut באמצעות מנהל החבילות שלך.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1001"/>
+        <location filename="../../ui/preferences_dialog.py" line="1028"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu désinstaller Azimut.</source>
         <translation>מנהל החבילות לא הצליח להסיר את Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1004"/>
+        <location filename="../../ui/preferences_dialog.py" line="1031"/>
         <source>La désinstallation automatique n&apos;est pas disponible pour cette installation. Supprimez Azimut avec l&apos;outil prévu par votre système ou manuellement.</source>
         <translation>הסרה אוטומטית אינה זמינה עבור התקנה זו. הסר את Azimut באמצעות הכלי של המערכת שלך או ידנית.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1009"/>
+        <location filename="../../ui/preferences_dialog.py" line="1036"/>
         <source>Azimut se trouve dans un dossier non modifiable par votre compte. Supprimez-le avec les droits administrateur.</source>
         <translation>Azimut נמצא בתיקייה שחשבונך אינו יכול לשנות. הסר אותו בהרשאות מנהל.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1007"/>
+        <location filename="../../ui/preferences_dialog.py" line="1034"/>
         <source>L&apos;emplacement de l&apos;installation n&apos;a pas pu être vérifié. Supprimez Azimut manuellement.</source>
         <translation>לא ניתן לאמת את מיקום ההתקנה. הסר את Azimut ידנית.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1012"/>
+        <location filename="../../ui/preferences_dialog.py" line="1039"/>
         <source>Le paquet système de cette installation n&apos;a pas pu être identifié. Désinstallez Azimut avec votre gestionnaire de paquets.</source>
         <translation>לא ניתן לזהות את חבילת המערכת של התקנה זו. הסר את Azimut באמצעות מנהל החבילות שלך.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1017"/>
+        <location filename="../../ui/preferences_dialog.py" line="1044"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>הרשאת המנהל נדחתה או בוטלה.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1019"/>
+        <location filename="../../ui/preferences_dialog.py" line="1046"/>
         <source>La désinstallation a dépassé le délai imparti.</source>
         <translation>ההסרה חרגה ממגבלת הזמן.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1023"/>
+        <location filename="../../ui/preferences_dialog.py" line="1050"/>
         <source>Azimut est installé depuis le Microsoft Store : désinstallez-le dans Paramètres → Applications.</source>
         <translation>Azimut מותקן מ-Microsoft Store: הסר אותו בהגדרות → אפליקציות.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1030"/>
+        <location filename="../../ui/preferences_dialog.py" line="1057"/>
         <source>La désinstallation a échoué.</source>
         <translation>ההסרה נכשלה.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1055"/>
-        <location filename="../../ui/preferences_dialog.py" line="1070"/>
-        <location filename="../../ui/preferences_dialog.py" line="1094"/>
-        <location filename="../../ui/preferences_dialog.py" line="1104"/>
-        <location filename="../../ui/preferences_dialog.py" line="1110"/>
-        <location filename="../../ui/preferences_dialog.py" line="1116"/>
+        <location filename="../../ui/preferences_dialog.py" line="1089"/>
+        <location filename="../../ui/preferences_dialog.py" line="1105"/>
+        <location filename="../../ui/preferences_dialog.py" line="1129"/>
+        <location filename="../../ui/preferences_dialog.py" line="1140"/>
+        <location filename="../../ui/preferences_dialog.py" line="1147"/>
+        <location filename="../../ui/preferences_dialog.py" line="1153"/>
         <source>Désinstaller Azimut</source>
         <translation>הסר את Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1056"/>
+        <location filename="../../ui/preferences_dialog.py" line="1090"/>
         <source>Un traitement est en cours. Terminez-le avant de désinstaller Azimut.</source>
         <translation>משימה פועלת כעת. סיים אותה לפני הסרת Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1074"/>
+        <location filename="../../ui/preferences_dialog.py" line="1109"/>
         <source>Désinstaller le paquet « {package} » avec le gestionnaire de paquets de votre système ? Une autorisation administrateur sera demandée. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>להסיר את החבילה « {package} » באמצעות מנהל החבילות של המערכת שלך? תתבקש הרשאת מנהל. ההעדפות והקבצים שלך לא יימחקו.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1079"/>
+        <location filename="../../ui/preferences_dialog.py" line="1114"/>
         <source>Supprimer le fichier AppImage « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>למחוק את קובץ ה-AppImage « {path} »? ההעדפות והקבצים שלך לא יימחקו.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1083"/>
+        <location filename="../../ui/preferences_dialog.py" line="1118"/>
         <source>Lancer le désinstalleur Windows d&apos;Azimut ? Azimut va se fermer. Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>להפעיל את מסיר ההתקנה של Windows עבור Azimut? Azimut ייסגר. ההעדפות והקבצים שלך לא יימחקו.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1087"/>
+        <location filename="../../ui/preferences_dialog.py" line="1122"/>
         <source>Déplacer « {path} » dans la Corbeille ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>להעביר את « {path} » לאשפה? ההעדפות והקבצים שלך לא יימחקו.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1091"/>
+        <location filename="../../ui/preferences_dialog.py" line="1126"/>
         <source>Supprimer le dossier d&apos;installation « {path} » ? Vos préférences et vos fichiers ne seront pas supprimés.</source>
         <translation>למחוק את תיקיית ההתקנה « {path} »? ההעדפות והקבצים שלך לא יימחקו.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1105"/>
+        <location filename="../../ui/preferences_dialog.py" line="1141"/>
         <source>La désinstallation a échoué : {message}</source>
         <translation>ההסרה נכשלה: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1111"/>
+        <location filename="../../ui/preferences_dialog.py" line="1148"/>
         <source>Azimut a été désinstallé. Vos préférences et vos fichiers sont conservés.</source>
         <translation>Azimut הוסר. ההעדפות והקבצים שלך נשמרים.</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1117"/>
+        <location filename="../../ui/preferences_dialog.py" line="1154"/>
         <source>La suppression n&apos;a pas pu être lancée. Supprimez Azimut manuellement : {path}</source>
         <translation>לא ניתן היה להתחיל את ההסרה. הסר את Azimut ידנית: {path}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1155"/>
+        <location filename="../../ui/preferences_dialog.py" line="1193"/>
         <source>Enregistrement impossible : {reason}</source>
         <translation>לא ניתן לשמור: {reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/preferences_dialog.py" line="1156"/>
+        <location filename="../../ui/preferences_dialog.py" line="1194"/>
         <source>erreur d&apos;écriture</source>
         <translation>שגיאת כתיבה</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="309"/>
+        <source>Installer l&apos;AppImage et créer un raccourci…</source>
+        <translation>התקן את AppImage וצור קיצור דרך…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/preferences_dialog.py" line="312"/>
+        <source>Déplace l&apos;AppImage et son lien fixe dans ~/Applications, puis crée ou met à jour le raccourci du Bureau.</source>
+        <translation>מעביר את AppImage ואת הקישור הקבוע שלו אל ~/Applications, ואז יוצר או מעדכן את קיצור הדרך בשולחן העבודה.</translation>
     </message>
 </context>
 <context>
@@ -4657,13 +4735,13 @@ Installez-le ou indiquez son chemin dans les Préférences.</source>
 <context>
     <name>ReadWorker</name>
     <message>
-        <location filename="../../modules/tags/workers.py" line="697"/>
+        <location filename="../../modules/tags/workers.py" line="714"/>
         <source>Recherche des fichiers…</source>
         <translation>מחפש קבצים…</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="96"/>
-        <location filename="../../modules/tags/workers.py" line="820"/>
+        <location filename="../../modules/tags/workers.py" line="837"/>
         <source>{ok} fichier(s) lu(s), {errors} erreur(s)</source>
         <translation>נקראו {ok} קבצים, {errors} שגיאות</translation>
     </message>
@@ -5118,7 +5196,7 @@ Aucun contenu ni métadonnée n&apos;est modifié ; l&apos;annulation du dernier
 <context>
     <name>ScanWorker</name>
     <message>
-        <location filename="../../modules/convert/workers.py" line="173"/>
+        <location filename="../../modules/convert/workers.py" line="174"/>
         <location filename="../../modules/rename/workers.py" line="237"/>
         <source>Analyse des fichiers…</source>
         <translation>מנתח קבצים…</translation>
@@ -6024,186 +6102,221 @@ Toutes les cases sont cochées par défaut ; les fichiers cachés et système so
 <context>
     <name>TagsEngine</name>
     <message>
-        <location filename="../../modules/tags/engine.py" line="160"/>
+        <location filename="../../modules/tags/engine.py" line="169"/>
         <source>Le groupe « {group} » est en lecture seule : seules les familles EXIF, IPTC et XMP sont modifiables.</source>
         <translation>הקבוצה „{group}” היא לקריאה בלבד: ניתן לשנות רק את משפחות EXIF, IPTC ו-XMP.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="171"/>
+        <location filename="../../modules/tags/engine.py" line="190"/>
         <source>Valeur binaire : non modifiable ici.</source>
         <translation>ערך בינארי: לא ניתן לשינוי כאן.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="202"/>
-        <location filename="../../modules/tags/engine.py" line="243"/>
+        <location filename="../../modules/tags/engine.py" line="261"/>
+        <location filename="../../modules/tags/engine.py" line="313"/>
         <source>format non modifiable ici (WebM / Matroska).</source>
         <translation>לא ניתן לשנות את הפורמט כאן (WebM / Matroska).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="196"/>
-        <location filename="../../modules/tags/engine.py" line="205"/>
-        <location filename="../../modules/tags/engine.py" line="226"/>
+        <location filename="../../modules/tags/engine.py" line="251"/>
+        <location filename="../../modules/tags/engine.py" line="264"/>
+        <location filename="../../modules/tags/engine.py" line="296"/>
         <source>format non pris en charge par Tags.</source>
         <translation>הפורמט אינו נתמך על ידי Tags.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="230"/>
+        <location filename="../../modules/tags/engine.py" line="300"/>
         <source>format inconnu ou contenu illisible.</source>
         <translation>פורמט לא ידוע או תוכן שאינו קריא.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="245"/>
+        <location filename="../../modules/tags/engine.py" line="315"/>
         <source>format du contenu incohérent ou non pris en charge ({ftype}).</source>
         <translation>פורמט התוכן אינו עקבי או אינו נתמך ({ftype}).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="500"/>
+        <location filename="../../modules/tags/engine.py" line="1201"/>
         <source>Nom de fichier avec retour à la ligne : non pris en charge.</source>
         <translation>שם קובץ עם מעבר שורה: אינו נתמך.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="504"/>
+        <location filename="../../modules/tags/engine.py" line="1205"/>
         <source>Nom de fichier non UTF-8 : non pris en charge.</source>
         <translation>שם קובץ שאינו UTF-8: אינו נתמך.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="506"/>
+        <location filename="../../modules/tags/engine.py" line="1207"/>
         <source>Chemin relatif refusé par ExifTool.</source>
         <translation>הנתיב היחסי נדחה על ידי ExifTool.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="516"/>
+        <location filename="../../modules/tags/engine.py" line="1217"/>
         <source>Fichier d&apos;arguments ExifTool : séparateur de ligne interdit.</source>
         <translation>קובץ ארגומנטים של ExifTool: אסור להשתמש במפריד שורות.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="521"/>
+        <location filename="../../modules/tags/engine.py" line="1222"/>
         <source>Fichier d&apos;arguments ExifTool : texte non encodable en UTF-8.</source>
         <translation>קובץ ארגומנטים של ExifTool: לא ניתן לקודד את הטקסט ב-UTF-8.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="526"/>
+        <location filename="../../modules/tags/engine.py" line="1227"/>
         <source>Fichier d&apos;arguments ExifTool : valeur d&apos;option vide.</source>
         <translation>קובץ ארגומנטים של ExifTool: ערך אפשרות ריק.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="536"/>
+        <location filename="../../modules/tags/engine.py" line="1237"/>
         <source>Fichier d&apos;arguments ExifTool : chemin non absolu refusé (« {line} »).</source>
         <translation>קובץ ארגומנטים של ExifTool: נתיב לא מוחלט נדחה („{line}”).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="540"/>
+        <location filename="../../modules/tags/engine.py" line="1241"/>
         <source>Fichier d&apos;arguments ExifTool : option sans valeur.</source>
         <translation>קובץ ארגומנטים של ExifTool: אפשרות ללא ערך.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="549"/>
+        <location filename="../../modules/tags/engine.py" line="1250"/>
         <source>Commande ExifTool : séparateur de ligne interdit.</source>
         <translation>פקודת ExifTool: אסור להשתמש במפריד שורות.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="553"/>
+        <location filename="../../modules/tags/engine.py" line="1254"/>
         <source>Commande ExifTool : texte non encodable en UTF-8.</source>
         <translation>פקודת ExifTool: לא ניתן לקודד את הטקסט ב-UTF-8.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="557"/>
+        <location filename="../../modules/tags/engine.py" line="1258"/>
         <source>Commande ExifTool : argument non absolu refusé (« {line} »).</source>
         <translation>פקודת ExifTool: ארגומנט לא מוחלט נדחה („{line}”).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="695"/>
-        <location filename="../../modules/tags/engine.py" line="731"/>
-        <location filename="../../modules/tags/engine.py" line="887"/>
+        <location filename="../../modules/tags/engine.py" line="1396"/>
+        <location filename="../../modules/tags/engine.py" line="1432"/>
+        <location filename="../../modules/tags/engine.py" line="1596"/>
         <source>Nom de tag invalide : {tag}.</source>
         <translation>שם תג לא חוקי: {tag}.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="702"/>
+        <location filename="../../modules/tags/engine.py" line="1403"/>
         <source>Opération inconnue : {op}</source>
         <translation>פעולה לא ידועה: {op}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="744"/>
-        <location filename="../../modules/tags/engine.py" line="881"/>
+        <location filename="../../modules/tags/engine.py" line="217"/>
+        <location filename="../../modules/tags/engine.py" line="1445"/>
+        <location filename="../../modules/tags/engine.py" line="1590"/>
         <source>Opération inconnue : {op}.</source>
         <translation>פעולה לא ידועה: {op}.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="860"/>
+        <location filename="../../modules/tags/engine.py" line="1569"/>
         <source>écriture refusée par ExifTool</source>
         <translation>הכתיבה נדחתה על ידי ExifTool</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="871"/>
+        <location filename="../../modules/tags/engine.py" line="1580"/>
         <source>aucune écriture (code de sortie {returncode})</source>
         <translation>לא בוצעה כתיבה (קוד יציאה {returncode})</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="869"/>
-        <location filename="../../modules/tags/engine.py" line="873"/>
+        <location filename="../../modules/tags/engine.py" line="1578"/>
+        <location filename="../../modules/tags/engine.py" line="1582"/>
         <source>aucune écriture effectuée</source>
         <translation>לא בוצעה כתיבה</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="884"/>
+        <location filename="../../modules/tags/engine.py" line="1593"/>
         <source>Nom de tag interdit : {tag}.</source>
         <translation>שם תג אסור: {tag}.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="900"/>
+        <location filename="../../modules/tags/engine.py" line="723"/>
+        <location filename="../../modules/tags/engine.py" line="1609"/>
         <source>Date invalide : utilisez le format AAAA-MM-JJ HH:MM:SS.</source>
         <translation>תאריך לא חוקי: יש להשתמש בפורמט YYYY-MM-DD HH:MM:SS.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="905"/>
+        <location filename="../../modules/tags/engine.py" line="729"/>
+        <location filename="../../modules/tags/engine.py" line="1614"/>
         <source>Date invalide : ce jour ou cette heure n&apos;existe pas.</source>
         <translation>תאריך לא חוקי: היום או השעה אינם קיימים.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="908"/>
+        <location filename="../../modules/tags/engine.py" line="1617"/>
         <source>Date invalide : elle doit être comprise entre 1900 et aujourd&apos;hui.</source>
         <translation>תאריך לא חוקי: חייב להיות בין 1900 להיום.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="926"/>
+        <location filename="../../modules/tags/engine.py" line="1635"/>
         <source>Latitude invalide.</source>
         <translation>קו רוחב לא חוקי.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="927"/>
+        <location filename="../../modules/tags/engine.py" line="1636"/>
         <source>Longitude invalide.</source>
         <translation>קו אורך לא חוקי.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="929"/>
+        <location filename="../../modules/tags/engine.py" line="1638"/>
         <source>Altitude invalide.</source>
         <translation>גובה לא חוקי.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="931"/>
+        <location filename="../../modules/tags/engine.py" line="1640"/>
         <source>La latitude doit être comprise entre -90 et 90.</source>
         <translation>קו הרוחב חייב להיות בין -90 ל-90.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="934"/>
+        <location filename="../../modules/tags/engine.py" line="1643"/>
         <source>La longitude doit être comprise entre -180 et 180.</source>
         <translation>קו האורך חייב להיות בין -180 ל-180.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="937"/>
+        <location filename="../../modules/tags/engine.py" line="1646"/>
         <source>L&apos;altitude doit être comprise entre -12000 et 100000 mètres.</source>
         <translation>הגובה חייב להיות בין -12000 ל-100000 מטרים.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="940"/>
+        <location filename="../../modules/tags/engine.py" line="1649"/>
         <source>La position 0, 0 est refusée (valeur factice).</source>
         <translation>המיקום 0, 0 נדחה (ערך דמה).</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/engine.py" line="949"/>
+        <location filename="../../modules/tags/engine.py" line="1658"/>
         <source>Coordonnées invalides : attendu « latitude, longitude[, altitude] ».</source>
         <translation>קואורדינטות לא חוקיות: הצפוי „קו רוחב, קו אורך[, גובה]”.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/engine.py" line="221"/>
+        <location filename="../../modules/tags/engine.py" line="225"/>
+        <location filename="../../modules/tags/engine.py" line="1115"/>
+        <source>Seule la date de prise de vue est modifiable dans un fichier WebM / Matroska.</source>
+        <translation>בקובץ WebM / Matroska ניתן לשנות רק את תאריך הצילום.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/engine.py" line="1032"/>
+        <source>Date WebM / Matroska invalide.</source>
+        <translation>תאריך WebM / Matroska לא חוקי.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/engine.py" line="737"/>
+        <source>Date hors limites pour un fichier WebM / Matroska.</source>
+        <translation>התאריך מחוץ לטווח עבור קובץ WebM / Matroska.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/engine.py" line="914"/>
+        <source>date WebM / Matroska absente et aucune place libre : ajout impossible sans réécrire le fichier.</source>
+        <translation>תאריך WebM / Matroska חסר ואין מקום פנוי: לא ניתן להוסיף אותו בלי לכתוב מחדש את הקובץ.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/engine.py" line="550"/>
+        <source>structure WebM / Matroska invalide ou non prise en charge : aucune écriture.</source>
+        <translation>מבנה WebM / Matroska לא חוקי או לא נתמך: דבר לא נכתב.</translation>
+    </message>
+    <message>
+        <location filename="../../modules/tags/engine.py" line="1087"/>
+        <source>vérification après écriture impossible : modification annulée.</source>
+        <translation>אימות לאחר הכתיבה נכשל: השינוי בוטל.</translation>
     </message>
 </context>
 <context>
@@ -6238,8 +6351,8 @@ Toutes les cases sont cochées par défaut ; les fichiers cachés et système so
     </message>
     <message>
         <location filename="../../modules/tags/window.py" line="128"/>
-        <location filename="../../modules/tags/window.py" line="1131"/>
-        <location filename="../../modules/tags/window.py" line="1156"/>
+        <location filename="../../modules/tags/window.py" line="1145"/>
+        <location filename="../../modules/tags/window.py" line="1170"/>
         <source>Annuler la dernière application</source>
         <translation>בטל את ההחלה האחרונה</translation>
     </message>
@@ -6364,8 +6477,8 @@ Toutes les cases sont cochées par défaut ; les fichiers cachés et système so
     </message>
     <message>
         <location filename="../../modules/tags/window.py" line="253"/>
-        <location filename="../../modules/tags/window.py" line="735"/>
-        <location filename="../../modules/tags/window.py" line="923"/>
+        <location filename="../../modules/tags/window.py" line="742"/>
+        <location filename="../../modules/tags/window.py" line="935"/>
         <source>Modifications en attente</source>
         <translation>שינויים ממתינים</translation>
     </message>
@@ -6442,8 +6555,8 @@ Toutes les cases sont cochées par défaut ; les fichiers cachés et système so
     </message>
     <message>
         <location filename="../../modules/tags/window.py" line="541"/>
-        <location filename="../../modules/tags/window.py" line="1012"/>
-        <location filename="../../modules/tags/window.py" line="1119"/>
+        <location filename="../../modules/tags/window.py" line="1026"/>
+        <location filename="../../modules/tags/window.py" line="1133"/>
         <source>ExifTool introuvable</source>
         <translation>ExifTool לא נמצא</translation>
     </message>
@@ -6472,121 +6585,121 @@ Les fichiers ne seront pas modifiés. {count} modification(s) en attente seront 
 הקבצים לא ישונו. שינויים ממתינים {count} יימחקו גם הם.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="608"/>
+        <location filename="../../modules/tags/window.py" line="610"/>
         <source>Non modifiable ici</source>
         <translation>לא ניתן לעריכה כאן</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="637"/>
+        <location filename="../../modules/tags/window.py" line="639"/>
         <source>{count} fichier(s) dans la liste, aucun sélectionné.</source>
         <translation>{count} קבצים ברשימה, אף אחד לא נבחר.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="646"/>
+        <location filename="../../modules/tags/window.py" line="648"/>
         <source>{count} fichier(s) sélectionné(s)</source>
         <translation>{count} קבצים שנבחרו</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="647"/>
+        <location filename="../../modules/tags/window.py" line="649"/>
         <source> : édition par lot.</source>
         <translation> : עריכת אצווה.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1157"/>
+        <location filename="../../modules/tags/window.py" line="1171"/>
         <source>La sauvegarde d&apos;annulation de ce lot est conservée pour réessayer plus tard. Voulez-vous l&apos;abandonner pour permettre d&apos;annuler les applications précédentes ? Les fichiers non restaurés ne seront pas remis dans leur état antérieur.</source>
         <translation>גיבוי הביטול של אצווה זו נשמר כדי לנסות שוב מאוחר יותר. האם לזנח אותו כדי לאפשר ביטול של החלות קודמות? קבצים שלא שוחזרו לא יוחזרו למצבם הקודם.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1164"/>
+        <location filename="../../modules/tags/window.py" line="1178"/>
         <source>Abandon de la sauvegarde impossible : {error}</source>
         <translation>לא ניתן לזנח את הגיבוי: {error}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1167"/>
+        <location filename="../../modules/tags/window.py" line="1181"/>
         <source>Sauvegarde d&apos;annulation abandonnée.</source>
         <translation>גיבוי הביטול נזנח.</translation>
     </message>
     <message>
         <location filename="../../modules/tags/window.py" line="177"/>
-        <location filename="../../modules/tags/window.py" line="681"/>
+        <location filename="../../modules/tags/window.py" line="683"/>
         <source>En attente</source>
         <translation>בהמתנה</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="681"/>
+        <location filename="../../modules/tags/window.py" line="683"/>
         <source>Lecture seule</source>
         <translation>קריאה בלבד</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="689"/>
+        <location filename="../../modules/tags/window.py" line="691"/>
         <source>{name} — {count} tag(s)</source>
         <translation>{name} — {count} תגים</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="732"/>
+        <location filename="../../modules/tags/window.py" line="739"/>
         <source>Des modifications sont en attente pour {count} fichier(s) cible(s). Appliquez-les ou retirez-les avant de modifier une autre sélection.</source>
         <translation>שינויים ממתינים עבור קובצי יעד {count}. החל או הסר אותם לפני עריכת בחירה נוספת.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="800"/>
+        <location filename="../../modules/tags/window.py" line="807"/>
         <source>Aucun fichier sélectionné.</source>
         <translation>לא נבחרו קבצים.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="826"/>
+        <location filename="../../modules/tags/window.py" line="837"/>
         <source>Modification refusée</source>
         <translation>השינוי נדחה</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="838"/>
+        <location filename="../../modules/tags/window.py" line="849"/>
         <source>Modifier la valeur</source>
         <translation>שנה ערך</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="864"/>
-        <location filename="../../modules/tags/window.py" line="879"/>
+        <location filename="../../modules/tags/window.py" line="885"/>
+        <location filename="../../modules/tags/window.py" line="891"/>
         <source>Suppression refusée</source>
         <translation>המחיקה נדחתה</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="880"/>
+        <location filename="../../modules/tags/window.py" line="892"/>
         <source>{count} tag(s) en lecture seule ou binaires n&apos;ont pas été retenus : seuls les tags EXIF, IPTC et XMP sont modifiables.</source>
         <translation>{count} לקריאה בלבד או תגים בינאריים לא נשמרו: ניתן לשנות רק את תגי EXIF, IPTC ו-XMP.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="894"/>
-        <location filename="../../modules/tags/window.py" line="1031"/>
+        <location filename="../../modules/tags/window.py" line="906"/>
+        <location filename="../../modules/tags/window.py" line="1045"/>
         <source>Aucun fichier modifiable sélectionné pour ces modifications.</source>
         <translation>לא נבחרו קבצים הניתנים לעריכה עבור עריכות אלה.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="895"/>
+        <location filename="../../modules/tags/window.py" line="907"/>
         <source>Aucun fichier cible</source>
         <translation>אין קובץ יעד</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="913"/>
-        <location filename="../../modules/tags/window.py" line="1039"/>
+        <location filename="../../modules/tags/window.py" line="925"/>
+        <location filename="../../modules/tags/window.py" line="1053"/>
         <source>… et {count} autre(s)</source>
         <translation>...ו-{count} אחרים</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="915"/>
+        <location filename="../../modules/tags/window.py" line="927"/>
         <source>Fichiers cibles ({count}) : {names}</source>
         <translation>קבצי יעד ({count}): {names}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="922"/>
+        <location filename="../../modules/tags/window.py" line="934"/>
         <source>Modifications en attente ({count})</source>
         <translation>שינויים ממתינים ({count})</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="952"/>
+        <location filename="../../modules/tags/window.py" line="964"/>
         <source>Supprimer toutes les métadonnées</source>
         <translation>הסר את כל המטא נתונים</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="953"/>
+        <location filename="../../modules/tags/window.py" line="965"/>
         <source>Cette modification supprimera TOUTES les métadonnées modifiables (EXIF, IPTC, XMP) des fichiers sélectionnés au moment de « Appliquer les modifications ».
 
 Elle reste annulable avec « Annuler la dernière application » (hors valeurs binaires).
@@ -6599,119 +6712,119 @@ Ajouter cette modification en attente ?</source>
 האם להוסיף את השינוי הממתין הזה?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="964"/>
+        <location filename="../../modules/tags/window.py" line="976"/>
         <source>Définir la date de prise de vue</source>
         <translation>קבע את תאריך הצילום</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="964"/>
+        <location filename="../../modules/tags/window.py" line="976"/>
         <source>Date (AAAA-MM-JJ HH:MM:SS) :</source>
         <translation>תאריך (YYYY-MM-DD HH:MM:SS):</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="971"/>
+        <location filename="../../modules/tags/window.py" line="983"/>
         <source>Date invalide</source>
         <translation>תאריך לא חוקי</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1012"/>
+        <location filename="../../modules/tags/window.py" line="1026"/>
         <source>Impossible d&apos;appliquer sans ExifTool.</source>
         <translation>לא ניתן להחיל ללא ExifTool.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1015"/>
+        <location filename="../../modules/tags/window.py" line="1029"/>
         <source>Rien à appliquer</source>
         <translation>אין מה להחיל</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1015"/>
+        <location filename="../../modules/tags/window.py" line="1029"/>
         <source>Aucune modification en attente.</source>
         <translation>אין שינויים ממתינים.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1033"/>
+        <location filename="../../modules/tags/window.py" line="1047"/>
         <source>Sélectionnez au moins un fichier modifiable dans la liste.</source>
         <translation>בחר לפחות קובץ אחד שניתן לעריכה מהרשימה.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1034"/>
+        <location filename="../../modules/tags/window.py" line="1048"/>
         <source>Aucun fichier</source>
         <translation>אין קבצים</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1040"/>
+        <location filename="../../modules/tags/window.py" line="1054"/>
         <source>{changes} modification(s) vont être écrites dans {files} fichier(s) :
 {names}</source>
         <translation>שינויי {changes} ייכתבו לקבצי {files}:
 {names}</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1043"/>
+        <location filename="../../modules/tags/window.py" line="1057"/>
         <source>Attention : TOUTES les métadonnées modifiables seront supprimées.</source>
         <translation>אזהרה: כל המטא נתונים הניתנים לעריכה יימחקו.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1045"/>
+        <location filename="../../modules/tags/window.py" line="1059"/>
         <source>{count} fichier(s) non modifiable(s) seront ignorés.</source>
         <translation>תתעלם מקבצים שאינם ניתנים לעריכה {count}.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1046"/>
+        <location filename="../../modules/tags/window.py" line="1060"/>
         <source>L&apos;état précédent est enregistré pour permettre l&apos;annulation.</source>
         <translation>המצב הקודם נשמר כדי לאפשר ביטול.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1048"/>
+        <location filename="../../modules/tags/window.py" line="1062"/>
         <source>Une copie « _original » de chaque fichier sera conservée.</source>
         <translation>עותק &quot;_original&quot; של כל קובץ יישמר.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1049"/>
+        <location filename="../../modules/tags/window.py" line="1063"/>
         <source>Continuer ?</source>
         <translation>להמשיך?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1152"/>
+        <location filename="../../modules/tags/window.py" line="1166"/>
         <source>{count} fichier(s) non restauré(s) : voir le journal.</source>
         <translation>{count} קבצים שלא שוחזרו: ראה יומן.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1019"/>
+        <location filename="../../modules/tags/window.py" line="1033"/>
         <source>Modifications refusées</source>
         <translation>שינויים סירבו</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1050"/>
+        <location filename="../../modules/tags/window.py" line="1064"/>
         <source>Confirmer l&apos;application</source>
         <translation>אישור ההחלה</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1082"/>
+        <location filename="../../modules/tags/window.py" line="1096"/>
         <source>Lot partiel : {done} / {total} fichier(s) modifié(s). Les modifications en attente restent liées aux {left} fichier(s) restant(s).</source>
         <translation>אצווה חלקית: קבצים ששונו {done} / {total}. שינויים ממתינים נשארים מקושרים לקבצי {left} הנותרים.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1119"/>
+        <location filename="../../modules/tags/window.py" line="1133"/>
         <source>Impossible d&apos;annuler sans ExifTool.</source>
         <translation>לא ניתן לבטל ללא ExifTool.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1124"/>
+        <location filename="../../modules/tags/window.py" line="1138"/>
         <source>Rien à annuler</source>
         <translation>אין מה לבטל</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1124"/>
+        <location filename="../../modules/tags/window.py" line="1138"/>
         <source>Aucune application à annuler.</source>
         <translation>אין החלות לביטול.</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="1132"/>
+        <location filename="../../modules/tags/window.py" line="1146"/>
         <source>Rétablir l&apos;état d&apos;avant l&apos;application du {date} sur {count} fichier(s) ?</source>
         <translation>לשחזר את המצב לפני החלת {date} על קבצי {count}?</translation>
     </message>
     <message>
-        <location filename="../../modules/tags/window.py" line="837"/>
+        <location filename="../../modules/tags/window.py" line="848"/>
         <source>Un élément par ligne (les virgules sont conservées).</source>
         <translation>פריט אחד בכל שורה (הפסיקים נשמרים).</translation>
     </message>
@@ -7437,16 +7550,16 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
         <location filename="../../modules/rename/workers.py" line="373"/>
         <location filename="../../modules/rename/workers.py" line="382"/>
         <location filename="../../modules/rename/workers.py" line="389"/>
-        <location filename="../../modules/tags/workers.py" line="1267"/>
+        <location filename="../../modules/tags/workers.py" line="1295"/>
         <location filename="../../modules/takeout/workers.py" line="624"/>
         <source>{ok} fichier(s) restauré(s), {errors} erreur(s)</source>
         <translation>שוחזרו {ok} קבצים, {errors} שגיאות</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="83"/>
-        <location filename="../../modules/tags/workers.py" line="1176"/>
-        <location filename="../../modules/tags/workers.py" line="1182"/>
-        <location filename="../../modules/tags/workers.py" line="1195"/>
+        <location filename="../../modules/tags/workers.py" line="1204"/>
+        <location filename="../../modules/tags/workers.py" line="1210"/>
+        <location filename="../../modules/tags/workers.py" line="1223"/>
         <source>Aucune sauvegarde d&apos;annulation exploitable</source>
         <translation>אין גיבוי ביטול שמיש</translation>
     </message>
@@ -7482,51 +7595,51 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>UpdateController</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="98"/>
-        <location filename="../../ui/updates_ui.py" line="1622"/>
-        <location filename="../../ui/updates_ui.py" line="1633"/>
-        <location filename="../../ui/updates_ui.py" line="1638"/>
-        <location filename="../../ui/updates_ui.py" line="1718"/>
-        <location filename="../../ui/updates_ui.py" line="1722"/>
+        <location filename="../../ui/updates_ui.py" line="117"/>
+        <location filename="../../ui/updates_ui.py" line="1844"/>
+        <location filename="../../ui/updates_ui.py" line="1855"/>
+        <location filename="../../ui/updates_ui.py" line="1860"/>
+        <location filename="../../ui/updates_ui.py" line="1940"/>
+        <location filename="../../ui/updates_ui.py" line="1944"/>
         <source>Mises à jour</source>
         <translation>עדכונים</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1623"/>
+        <location filename="../../ui/updates_ui.py" line="1845"/>
         <source>Azimut utilise maintenant la version {version}.</source>
         <translation>Azimut משתמש כעת בגרסה {version}.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1634"/>
+        <location filename="../../ui/updates_ui.py" line="1856"/>
         <source>L&apos;installation de la version {version} a échoué : {message}</source>
         <translation>התקנת הגרסה {version} נכשלה: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1639"/>
+        <location filename="../../ui/updates_ui.py" line="1861"/>
         <source>L&apos;installation de la version {version} a été lancée.</source>
         <translation>התקנת הגרסה {version} החלה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1719"/>
+        <location filename="../../ui/updates_ui.py" line="1941"/>
         <source>Aucune mise à jour n&apos;a été retenue : la release publiée a été ignorée (date ou version incohérente).</source>
         <translation>לא נשמר עדכון: הגרסה שפורסמה התעלמה (תאריך או גרסה לא עקביים).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1723"/>
+        <location filename="../../ui/updates_ui.py" line="1945"/>
         <source>Azimut est à jour.</source>
         <translation>Azimut מעודכן.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="541"/>
-        <location filename="../../ui/updates_ui.py" line="1478"/>
-        <location filename="../../ui/updates_ui.py" line="1526"/>
-        <location filename="../../ui/updates_ui.py" line="1631"/>
-        <location filename="../../ui/updates_ui.py" line="1760"/>
+        <location filename="../../ui/updates_ui.py" line="560"/>
+        <location filename="../../ui/updates_ui.py" line="1700"/>
+        <location filename="../../ui/updates_ui.py" line="1748"/>
+        <location filename="../../ui/updates_ui.py" line="1853"/>
+        <location filename="../../ui/updates_ui.py" line="1982"/>
         <source>Erreur inconnue.</source>
         <translation>שגיאה לא ידועה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="100"/>
+        <location filename="../../ui/updates_ui.py" line="119"/>
         <source>Impossible de vérifier les mises à jour.
 {message}</source>
         <translation>לא ניתן לחפש עדכונים.
@@ -7536,770 +7649,791 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
 <context>
     <name>UpdateDialog</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="80"/>
+        <location filename="../../ui/updates_ui.py" line="99"/>
         <source>Ouvrir l&apos;installeur</source>
         <translation>פתח את המתקין</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="82"/>
+        <location filename="../../ui/updates_ui.py" line="101"/>
         <source>Ouvrir le DMG</source>
         <translation>פתח את DMG</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="86"/>
+        <location filename="../../ui/updates_ui.py" line="105"/>
         <source>Ouvrir le dossier</source>
         <translation>פתח תיקייה</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="693"/>
-        <location filename="../../ui/updates_ui.py" line="1000"/>
-        <location filename="../../ui/updates_ui.py" line="1010"/>
-        <location filename="../../ui/updates_ui.py" line="1049"/>
-        <location filename="../../ui/updates_ui.py" line="1071"/>
-        <location filename="../../ui/updates_ui.py" line="1087"/>
-        <location filename="../../ui/updates_ui.py" line="1107"/>
-        <location filename="../../ui/updates_ui.py" line="1119"/>
-        <location filename="../../ui/updates_ui.py" line="1142"/>
-        <location filename="../../ui/updates_ui.py" line="1152"/>
-        <location filename="../../ui/updates_ui.py" line="1163"/>
+        <location filename="../../ui/updates_ui.py" line="720"/>
+        <location filename="../../ui/updates_ui.py" line="1029"/>
+        <location filename="../../ui/updates_ui.py" line="1039"/>
+        <location filename="../../ui/updates_ui.py" line="1102"/>
+        <location filename="../../ui/updates_ui.py" line="1124"/>
+        <location filename="../../ui/updates_ui.py" line="1140"/>
+        <location filename="../../ui/updates_ui.py" line="1160"/>
+        <location filename="../../ui/updates_ui.py" line="1171"/>
         <location filename="../../ui/updates_ui.py" line="1185"/>
-        <location filename="../../ui/updates_ui.py" line="1198"/>
-        <location filename="../../ui/updates_ui.py" line="1204"/>
-        <location filename="../../ui/updates_ui.py" line="1215"/>
-        <location filename="../../ui/updates_ui.py" line="1224"/>
-        <location filename="../../ui/updates_ui.py" line="1313"/>
-        <location filename="../../ui/updates_ui.py" line="1326"/>
+        <location filename="../../ui/updates_ui.py" line="1196"/>
+        <location filename="../../ui/updates_ui.py" line="1218"/>
+        <location filename="../../ui/updates_ui.py" line="1231"/>
+        <location filename="../../ui/updates_ui.py" line="1237"/>
+        <location filename="../../ui/updates_ui.py" line="1248"/>
+        <location filename="../../ui/updates_ui.py" line="1257"/>
+        <location filename="../../ui/updates_ui.py" line="1402"/>
+        <location filename="../../ui/updates_ui.py" line="1448"/>
+        <location filename="../../ui/updates_ui.py" line="1549"/>
         <source>Mise à jour d&apos;Azimut</source>
         <translation>עדכון Azimut</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="702"/>
+        <location filename="../../ui/updates_ui.py" line="729"/>
         <source>La version {version} est disponible.</source>
         <translation>גרסה {version} זמינה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="708"/>
+        <location filename="../../ui/updates_ui.py" line="735"/>
         <source>Version installée : {version}</source>
         <translation>גרסה מותקנת: {version}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="720"/>
+        <location filename="../../ui/updates_ui.py" line="747"/>
         <source>Cette version doit être installée manuellement.</source>
         <translation>יש להתקין גרסה זו באופן ידני.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="725"/>
+        <location filename="../../ui/updates_ui.py" line="752"/>
         <source>Aucun paquet n&apos;est proposé pour cette installation. Ouvrez la page de téléchargement.</source>
         <translation>לא מוצעות חבילות עבור התקנה זו. פתח את דף ההורדה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="729"/>
+        <location filename="../../ui/updates_ui.py" line="756"/>
         <source>Voir les nouveautés</source>
         <translation>ראה מה חדש</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="745"/>
+        <location filename="../../ui/updates_ui.py" line="772"/>
+        <location filename="../../ui/updates_ui.py" line="899"/>
         <source>Progression du téléchargement</source>
         <translation>התקדמות ההורדה</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="763"/>
+        <location filename="../../ui/updates_ui.py" line="790"/>
         <source>Ignorer cette version</source>
         <translation>דלג על גרסה זו</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="766"/>
+        <location filename="../../ui/updates_ui.py" line="793"/>
         <source>Plus tard</source>
         <translation>מאוחר יותר</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="769"/>
+        <location filename="../../ui/updates_ui.py" line="796"/>
         <source>Télécharger la mise à jour</source>
         <translation>הורד את העדכון</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="772"/>
+        <location filename="../../ui/updates_ui.py" line="799"/>
         <source>Annuler</source>
         <translation>ביטול</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="780"/>
-        <location filename="../../ui/updates_ui.py" line="1402"/>
+        <location filename="../../ui/updates_ui.py" line="807"/>
+        <location filename="../../ui/updates_ui.py" line="1624"/>
         <source>Fermer</source>
         <translation>סגור</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="107"/>
-        <location filename="../../ui/updates_ui.py" line="801"/>
-        <location filename="../../ui/updates_ui.py" line="1395"/>
+        <location filename="../../ui/updates_ui.py" line="126"/>
+        <location filename="../../ui/updates_ui.py" line="828"/>
+        <location filename="../../ui/updates_ui.py" line="1617"/>
         <source>Ouvrir la page de téléchargement</source>
         <translation>פתח את דף ההורדה</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="78"/>
+        <location filename="../../ui/updates_ui.py" line="97"/>
         <source>Installer et redémarrer</source>
+        <extracomment>Attente maximale de la nouvelle fenêtre avant de fermer l&apos;ancienne. Plage de la barre (en pourcents) pour les étapes dont l&apos;avancement est mesurable.</extracomment>
         <translation>התקן והפעל מחדש</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="84"/>
+        <location filename="../../ui/updates_ui.py" line="103"/>
         <source>Ouvrir dans le centre de logiciels</source>
         <translation>פתח במרכז התוכנה</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="532"/>
-        <location filename="../../ui/updates_ui.py" line="1143"/>
+        <location filename="../../ui/updates_ui.py" line="551"/>
         <source>L&apos;installation n&apos;a pas pu démarrer. Ouvrez le dossier et installez le paquet manuellement.</source>
         <translation>לא ניתן היה להפעיל את ההתקנה. פתחו את התיקייה והתקינו את החבילה ידנית.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="692"/>
-        <location filename="../../ui/updates_ui.py" line="1365"/>
+        <location filename="../../ui/updates_ui.py" line="719"/>
+        <location filename="../../ui/updates_ui.py" line="1587"/>
         <source>Installer une ancienne version</source>
         <translation>התקנת גרסה ישנה יותר</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="701"/>
+        <location filename="../../ui/updates_ui.py" line="728"/>
         <source>La version {version} est antérieure à la version installée.</source>
         <translation>הגרסה {version} ישנה יותר מהגרסה המותקנת.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="830"/>
+        <location filename="../../ui/updates_ui.py" line="858"/>
         <source>{size} · publiée le {date}</source>
         <translation>{size} · פורסם ב-{date}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="834"/>
+        <location filename="../../ui/updates_ui.py" line="862"/>
         <source>Publiée le {date}</source>
         <translation>פורסם ב-{date}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="854"/>
+        <location filename="../../ui/updates_ui.py" line="882"/>
         <source>Terminez le traitement en cours avant d&apos;installer la mise à jour.</source>
         <translation>השלם את העיבוד הנוכחי לפני התקנת העדכון.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="873"/>
+        <location filename="../../ui/updates_ui.py" line="902"/>
         <source>Téléchargement en cours…</source>
         <translation>ההורדה מתבצעת...</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="943"/>
+        <location filename="../../ui/updates_ui.py" line="972"/>
         <source>Téléchargement terminé et vérifié.</source>
         <translation>ההורדה הושלמה ומאומתת.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="973"/>
-        <location filename="../../ui/updates_ui.py" line="1324"/>
+        <location filename="../../ui/updates_ui.py" line="1002"/>
+        <location filename="../../ui/updates_ui.py" line="1400"/>
         <source>Erreur inconnue.</source>
         <translation>שגיאה לא ידועה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="974"/>
+        <location filename="../../ui/updates_ui.py" line="1003"/>
         <source>Téléchargement impossible : {message}</source>
         <translation>לא ניתן להוריד: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="985"/>
+        <location filename="../../ui/updates_ui.py" line="1014"/>
         <source>Téléchargement annulé ; il reprendra à cet endroit.</source>
         <translation>ההורדה בוטלה; זה יתחדש במיקום זה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1001"/>
+        <location filename="../../ui/updates_ui.py" line="1030"/>
         <source>Le dossier de téléchargement n&apos;a pas pu être ouvert.</source>
         <translation>לא ניתן היה לפתוח את תיקיית ההורדה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1011"/>
-        <location filename="../../ui/updates_ui.py" line="1072"/>
+        <location filename="../../ui/updates_ui.py" line="1040"/>
+        <location filename="../../ui/updates_ui.py" line="1125"/>
         <source>Un traitement est en cours. Terminez-le avant d&apos;installer la mise à jour.</source>
         <translation>הטיפול בעיצומו. השלם אותו לפני התקנת העדכון.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1021"/>
+        <location filename="../../ui/updates_ui.py" line="1064"/>
+        <location filename="../../ui/updates_ui.py" line="1285"/>
+        <location filename="../../ui/updates_ui.py" line="1288"/>
         <source>Vérification du fichier…</source>
         <translation>בודק את הקובץ...</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1050"/>
+        <location filename="../../ui/updates_ui.py" line="1103"/>
         <source>Le fichier téléchargé est incomplet ou a changé. Téléchargez à nouveau la mise à jour.</source>
         <translation>הקובץ שהורד אינו שלם או השתנה. הורד את העדכון שוב.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1327"/>
+        <location filename="../../ui/updates_ui.py" line="1403"/>
         <source>L&apos;installation n&apos;a pas pu être terminée : {message}</source>
         <translation>לא ניתן היה להשלים את ההתקנה: {message}</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1120"/>
+        <location filename="../../ui/updates_ui.py" line="1172"/>
         <source>L&apos;installation va demander le mot de passe administrateur, remplacer Azimut et le redémarrer. Continuer ?</source>
         <translation>ההתקנה תבקש את סיסמת המנהל, תחליף את Azimut ותפעיל אותו מחדש. להמשיך?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1164"/>
+        <location filename="../../ui/updates_ui.py" line="1197"/>
         <source>L&apos;installeur va s&apos;ouvrir et fermer Azimut. Continuer ?</source>
         <translation>המתקין יפתח ויסגור את Azimut. להמשיך?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1234"/>
+        <location filename="../../ui/updates_ui.py" line="1271"/>
+        <location filename="../../ui/updates_ui.py" line="1290"/>
         <source>Installation de la mise à jour…</source>
         <translation>מתקין את העדכון…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1299"/>
+        <location filename="../../ui/updates_ui.py" line="1461"/>
         <source>Mise à jour installée. Redémarrage…</source>
         <translation>עדכון מותקן. אתחול מחדש…</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1314"/>
+        <location filename="../../ui/updates_ui.py" line="1449"/>
+        <location filename="../../ui/updates_ui.py" line="1550"/>
         <source>Mise à jour installée. Redémarrez Azimut.</source>
         <translation>עדכון מותקן. הפעל מחדש את Azimut.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="524"/>
-        <location filename="../../ui/updates_ui.py" line="1108"/>
-        <location filename="../../ui/updates_ui.py" line="1186"/>
+        <location filename="../../ui/updates_ui.py" line="543"/>
+        <location filename="../../ui/updates_ui.py" line="1161"/>
+        <location filename="../../ui/updates_ui.py" line="1219"/>
         <source>L&apos;installeur n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>לא ניתן היה לפתוח את תוכנית ההתקנה. פתח את התיקיה והפעל אותה באופן ידני.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="528"/>
-        <location filename="../../ui/updates_ui.py" line="1199"/>
+        <location filename="../../ui/updates_ui.py" line="547"/>
+        <location filename="../../ui/updates_ui.py" line="1232"/>
         <source>Le DMG n&apos;a pas pu être ouvert. Ouvrez le dossier et lancez-le manuellement.</source>
         <translation>לא ניתן היה לפתוח את ה-DMG. פתח את התיקיה והפעל אותה באופן ידני.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1088"/>
-        <location filename="../../ui/updates_ui.py" line="1153"/>
+        <location filename="../../ui/updates_ui.py" line="1141"/>
+        <location filename="../../ui/updates_ui.py" line="1186"/>
         <source>Cette version va remplacer Azimut et le redémarrer. Continuer ?</source>
         <translation>הגרסה הזאת תחליף את Azimut ותופעל אותו מחדש. להמשיך?</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1225"/>
+        <location filename="../../ui/updates_ui.py" line="1258"/>
         <source>Fermez Azimut avant de remplacer l&apos;ancienne version.</source>
         <translation>סגור את Azimut לפני החלפת הגרסה הישנה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="536"/>
-        <location filename="../../ui/updates_ui.py" line="1216"/>
+        <location filename="../../ui/updates_ui.py" line="555"/>
+        <location filename="../../ui/updates_ui.py" line="1249"/>
         <source>Le paquet a été téléchargé. Installez-le avec le centre de logiciels de votre système.</source>
         <translation>החבילה הורדה. התקן אותו עם מרכז התוכנה של המערכת שלך.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="1205"/>
+        <location filename="../../ui/updates_ui.py" line="1238"/>
         <source>Le paquet va s&apos;ouvrir dans le centre de logiciels. Continuer ?</source>
         <translation>החבילה תיפתח במרכז התוכנה. להמשיך?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="1060"/>
+        <location filename="../../ui/updates_ui.py" line="1268"/>
+        <source>Progression de l&apos;installation</source>
+        <translation>התקדמות ההתקנה</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="1286"/>
+        <source>Copie des fichiers…</source>
+        <translation>מעתיק קבצים…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/updates_ui.py" line="1287"/>
+        <source>Extraction des fichiers…</source>
+        <translation>מחלץ קבצים…</translation>
     </message>
 </context>
 <context>
     <name>UpdateErrors</name>
     <message>
-        <location filename="../../ui/updates_ui.py" line="120"/>
+        <location filename="../../ui/updates_ui.py" line="139"/>
         <source>Signature de mise à jour invalide.</source>
         <translation>חתימת עדכון לא חוקית.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="124"/>
+        <location filename="../../ui/updates_ui.py" line="143"/>
         <source>Taille de manifeste invalide.</source>
         <translation>גודל מניפסט לא חוקי.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="128"/>
+        <location filename="../../ui/updates_ui.py" line="147"/>
         <source>Taille de signature invalide.</source>
         <translation>גודל חתימה לא חוקי.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="132"/>
+        <location filename="../../ui/updates_ui.py" line="151"/>
         <source>Signature de mise à jour illisible.</source>
         <translation>חתימת עדכון בלתי קריא.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="136"/>
+        <location filename="../../ui/updates_ui.py" line="155"/>
         <source>Identifiant de clé invalide.</source>
         <translation>מזהה מפתח לא חוקי.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="140"/>
+        <location filename="../../ui/updates_ui.py" line="159"/>
         <source>Cette mise à jour a été signée par une clé inconnue.</source>
         <translation>עדכון זה נחתם על ידי מפתח לא ידוע.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="144"/>
+        <location filename="../../ui/updates_ui.py" line="163"/>
         <source>La signature de la mise à jour ne correspond pas au manifeste.</source>
         <translation>חתימת העדכון אינה תואמת למניפסט.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="148"/>
+        <location filename="../../ui/updates_ui.py" line="167"/>
         <source>Manifeste de mise à jour illisible.</source>
         <translation>מניפסט עדכון בלתי קריא.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="152"/>
+        <location filename="../../ui/updates_ui.py" line="171"/>
         <source>Version de manifeste non prise en charge.</source>
         <translation>גרסת מניפסט לא נתמכת.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="156"/>
+        <location filename="../../ui/updates_ui.py" line="175"/>
         <source>Champ « {field} » invalide.</source>
         <translation>שדה &quot;{field}&quot; לא חוקי.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="160"/>
+        <location filename="../../ui/updates_ui.py" line="179"/>
         <source>Version invalide dans « {field} ».</source>
         <translation>גרסה לא חוקית ב-&quot;{field}&quot;.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="164"/>
+        <location filename="../../ui/updates_ui.py" line="183"/>
         <source>Date de publication invalide.</source>
         <translation>תאריך פרסום לא חוקי.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="168"/>
+        <location filename="../../ui/updates_ui.py" line="187"/>
         <source>Adresse des notes de version invalide.</source>
         <translation>כתובת לא חוקית של הערות שחרור.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="172"/>
+        <location filename="../../ui/updates_ui.py" line="191"/>
         <source>Adresse des notes de version hors du dépôt officiel.</source>
         <translation>כתובת של הערות שחרור מחוץ למאגר הרשמי.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="176"/>
+        <location filename="../../ui/updates_ui.py" line="195"/>
         <source>Aucun fichier publié dans le manifeste.</source>
         <translation>לא פורסמו קבצים במניפסט.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="180"/>
+        <location filename="../../ui/updates_ui.py" line="199"/>
         <source>Identifiant de fichier invalide.</source>
         <translation>מזהה קובץ לא חוקי.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="184"/>
+        <location filename="../../ui/updates_ui.py" line="203"/>
         <source>Description du fichier « {key} » invalide.</source>
         <translation>תיאור קובץ לא חוקי &quot;{key}&quot;.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="188"/>
+        <location filename="../../ui/updates_ui.py" line="207"/>
         <source>Nom de fichier invalide pour « {key} ».</source>
         <translation>שם קובץ לא חוקי עבור &apos;{key}&apos;.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="192"/>
+        <location filename="../../ui/updates_ui.py" line="211"/>
         <source>Nom de fichier invalide.</source>
         <translation>שם קובץ לא חוקי.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="196"/>
+        <location filename="../../ui/updates_ui.py" line="215"/>
         <source>Le nom du fichier ne correspond pas à la version publiée.</source>
         <translation>שם הקובץ אינו תואם לגרסה שפורסמה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="200"/>
+        <location filename="../../ui/updates_ui.py" line="219"/>
         <source>Deux fichiers publiés portent le même nom.</source>
         <translation>לשני קבצים שפורסמו יש שם זהה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="204"/>
+        <location filename="../../ui/updates_ui.py" line="223"/>
         <source>Taille de fichier invalide pour « {key} ».</source>
         <translation>גודל קובץ לא חוקי עבור &apos;{key}&apos;.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="208"/>
+        <location filename="../../ui/updates_ui.py" line="227"/>
         <source>Empreinte SHA-256 invalide pour « {key} ».</source>
         <translation>טביעת אצבע SHA-256 לא חוקית עבור &quot;{key}&quot;.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="212"/>
+        <location filename="../../ui/updates_ui.py" line="231"/>
         <source>Version client minimale invalide.</source>
         <translation>גרסת לקוח מינימלית לא חוקית.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="216"/>
+        <location filename="../../ui/updates_ui.py" line="235"/>
         <source>Le tag de release ne correspond pas à la version.</source>
         <translation>תג השחרור אינו תואם לגרסה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="220"/>
+        <location filename="../../ui/updates_ui.py" line="239"/>
         <source>Tag de release invalide.</source>
         <translation>תג שחרור לא חוקי.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="224"/>
+        <location filename="../../ui/updates_ui.py" line="243"/>
         <source>Une mise à jour manuelle est nécessaire.</source>
         <translation>נדרש עדכון ידני.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="228"/>
+        <location filename="../../ui/updates_ui.py" line="247"/>
         <source>Le certificat HTTPS du serveur n&apos;a pas pu être vérifié. Vérifiez la date de l&apos;ordinateur, puis réessayez.</source>
         <translation>לא ניתן לאמת את אישור ה-HTTPS של השרת. בדוק את תאריך המחשב ולאחר מכן נסה שוב.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="232"/>
+        <location filename="../../ui/updates_ui.py" line="251"/>
         <source>La connexion sécurisée avec le serveur de mises à jour a échoué.</source>
         <translation>חיבור מאובטח לשרת העדכונים נכשל.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="236"/>
+        <location filename="../../ui/updates_ui.py" line="255"/>
         <source>Le nom du serveur de mises à jour n&apos;a pas pu être trouvé (DNS).</source>
         <translation>שם שרת העדכון לא נמצא (DNS).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="240"/>
+        <location filename="../../ui/updates_ui.py" line="259"/>
         <source>Le serveur de mises à jour ne répond pas (délai dépassé).</source>
         <translation>שרת העדכונים לא מגיב (פסק זמן).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="244"/>
+        <location filename="../../ui/updates_ui.py" line="263"/>
         <source>La connexion au serveur de mises à jour a été refusée.</source>
         <translation>החיבור לשרת העדכונים נדחה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="248"/>
+        <location filename="../../ui/updates_ui.py" line="267"/>
         <source>Le serveur de mises à jour est injoignable ({detail}).</source>
         <translation>לא ניתן להגיע לשרת העדכונים ({detail}).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="252"/>
+        <location filename="../../ui/updates_ui.py" line="271"/>
         <source>Le serveur de mises à jour est injoignable.</source>
         <translation>לא ניתן להגיע לשרת העדכונים.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="256"/>
+        <location filename="../../ui/updates_ui.py" line="275"/>
         <source>La redirection de mise à jour a été refusée.</source>
         <translation>הפניה מחדש של העדכון נדחתה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="260"/>
+        <location filename="../../ui/updates_ui.py" line="279"/>
         <source>GitHub a refusé la requête de mise à jour (HTTP 403).</source>
         <translation>GitHub סירבה לבקשת עדכון (HTTP 403).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="264"/>
+        <location filename="../../ui/updates_ui.py" line="283"/>
         <source>Le serveur de mises à jour ne trouve pas le fichier demandé (HTTP 404).</source>
         <translation>שרת העדכונים לא יכול למצוא את הקובץ המבוקש (HTTP 404).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="268"/>
+        <location filename="../../ui/updates_ui.py" line="287"/>
         <source>Trop de demandes au serveur de mises à jour (HTTP 429). Réessayez plus tard.</source>
         <translation>יותר מדי בקשות לשרת העדכונים (HTTP 429). נסה שוב מאוחר יותר.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="272"/>
+        <location filename="../../ui/updates_ui.py" line="291"/>
         <source>Le serveur de mises à jour a renvoyé une erreur (HTTP {status}).</source>
         <translation>שרת העדכונים החזיר שגיאה (HTTP {status}).</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="276"/>
+        <location filename="../../ui/updates_ui.py" line="295"/>
         <source>Réponse HTTP {status}.</source>
         <translation>תגובת HTTP {status}.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="280"/>
+        <location filename="../../ui/updates_ui.py" line="299"/>
         <source>Réponse de mise à jour incomplète.</source>
         <translation>תגובת עדכון לא מלאה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="284"/>
-        <location filename="../../ui/updates_ui.py" line="364"/>
+        <location filename="../../ui/updates_ui.py" line="303"/>
+        <location filename="../../ui/updates_ui.py" line="383"/>
         <source>Le serveur a renvoyé un contenu compressé inattendu.</source>
         <translation>השרת החזיר תוכן דחוס בלתי צפוי.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="288"/>
+        <location filename="../../ui/updates_ui.py" line="307"/>
         <source>Réponse de mise à jour illisible.</source>
         <translation>תגובת עדכון בלתי קריאה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="292"/>
+        <location filename="../../ui/updates_ui.py" line="311"/>
         <source>Réponse de mise à jour trop volumineuse.</source>
         <translation>תגובת העדכון גדולה מדי.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="296"/>
+        <location filename="../../ui/updates_ui.py" line="315"/>
         <source>Adresse de mise à jour refusée.</source>
         <translation>כתובת העדכון נדחתה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="300"/>
+        <location filename="../../ui/updates_ui.py" line="319"/>
         <source>Aucun paquet à télécharger pour cette installation.</source>
         <translation>אין חבילות להורדה עבור התקנה זו.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="304"/>
+        <location filename="../../ui/updates_ui.py" line="323"/>
         <source>Taille de paquet invalide.</source>
         <translation>גודל חבילה לא חוקי.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="308"/>
+        <location filename="../../ui/updates_ui.py" line="327"/>
         <source>Nom de paquet invalide.</source>
         <translation>שם חבילה לא חוקי.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="312"/>
+        <location filename="../../ui/updates_ui.py" line="331"/>
         <source>Le paquet ne correspond pas à cette installation.</source>
         <translation>החבילה אינה תואמת להתקנה זו.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="316"/>
+        <location filename="../../ui/updates_ui.py" line="335"/>
         <source>L&apos;adresse de téléchargement ne correspond pas au manifeste.</source>
         <translation>כתובת ההורדה אינה תואמת למניפסט.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="320"/>
+        <location filename="../../ui/updates_ui.py" line="339"/>
         <source>Téléchargement en pause après plusieurs échecs réseau. Réessayez plus tard ; la reprise continuera.</source>
         <translation>ההורדה מושהית לאחר תקלות רשת מרובות. נסה שוב מאוחר יותר; ההורדה תתחדש.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="324"/>
+        <location filename="../../ui/updates_ui.py" line="343"/>
         <source>Version de cache invalide.</source>
         <translation>גרסת מטמון לא חוקית.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="328"/>
+        <location filename="../../ui/updates_ui.py" line="347"/>
         <source>Le dossier de téléchargement est inaccessible.</source>
         <translation>תיקיית ההורדה אינה נגישה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="332"/>
+        <location filename="../../ui/updates_ui.py" line="351"/>
         <source>L&apos;ancien téléchargement ne peut pas être remplacé.</source>
         <translation>לא ניתן לדרוס את ההורדה הישנה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="336"/>
+        <location filename="../../ui/updates_ui.py" line="355"/>
         <source>Le paquet vérifié ne peut pas être installé dans le cache.</source>
         <translation>לא ניתן להתקין את החבילה המאומתת במטמון.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="340"/>
+        <location filename="../../ui/updates_ui.py" line="359"/>
         <source>Espace disque insuffisant pour télécharger la mise à jour.</source>
         <translation>אין מספיק מקום בדיסק כדי להוריד את העדכון.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="344"/>
+        <location filename="../../ui/updates_ui.py" line="363"/>
         <source>L&apos;empreinte SHA-256 du paquet ne correspond pas.</source>
         <translation>טביעת האצבע SHA-256 של החבילה אינה תואמת.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="348"/>
+        <location filename="../../ui/updates_ui.py" line="367"/>
         <source>Téléchargement impossible.</source>
         <translation>לא ניתן להוריד.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="352"/>
+        <location filename="../../ui/updates_ui.py" line="371"/>
         <source>Réponse HTTP {status} pendant le téléchargement.</source>
         <translation>תגובת HTTP {status} במהלך ההורדה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="356"/>
+        <location filename="../../ui/updates_ui.py" line="375"/>
         <source>Téléchargement interrompu par le réseau.</source>
         <translation>הורדה נקטעה על ידי רשת.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="360"/>
+        <location filename="../../ui/updates_ui.py" line="379"/>
         <source>Le fichier de mise à jour ne peut pas être écrit.</source>
         <translation>לא ניתן לכתוב את קובץ העדכון.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="416"/>
+        <location filename="../../ui/updates_ui.py" line="435"/>
         <source>Le catalogue de mise à jour est trop ancien.</source>
         <translation>קטלוג העדכונים ישן מדי.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="420"/>
+        <location filename="../../ui/updates_ui.py" line="439"/>
         <source>Le catalogue de mise à jour est daté dans le futur.</source>
         <translation>קטלוג העדכונים מתוארך בעתיד.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="424"/>
+        <location filename="../../ui/updates_ui.py" line="443"/>
         <source>Le manifeste ne correspond pas au catalogue signé.</source>
         <translation>המניפסט אינו תואם לקטלוג החתום.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="428"/>
+        <location filename="../../ui/updates_ui.py" line="447"/>
         <source>Le catalogue de mise à jour est introuvable sur la release.</source>
         <translation>קטלוג העדכונים לא נמצא בגרסה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="432"/>
+        <location filename="../../ui/updates_ui.py" line="451"/>
         <source>Catalogue de mise à jour non configuré.</source>
         <translation>קטלוג העדכונים אינו מוגדר.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="436"/>
+        <location filename="../../ui/updates_ui.py" line="455"/>
         <source>La liste des anciennes versions est illisible.</source>
         <translation>רשימת הגרסאות הישנות יותר אינה קריאה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="440"/>
+        <location filename="../../ui/updates_ui.py" line="459"/>
         <source>Aucun paquet n&apos;est proposé pour cette version et cette installation.</source>
         <translation>לא מוצעת חבילה עבור גרסה זו ועבור התקנה זו.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="444"/>
+        <location filename="../../ui/updates_ui.py" line="463"/>
         <source>Cette version n&apos;est pas plus ancienne que la version installée.</source>
         <translation>גרסה זו אינה קודמת לגרסה המותקנת.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="448"/>
+        <location filename="../../ui/updates_ui.py" line="467"/>
         <source>Le paquet de mise à jour est invalide ou a changé.</source>
         <translation>חבילת העדכון אינה תקינה או השתנתה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="452"/>
+        <location filename="../../ui/updates_ui.py" line="471"/>
         <source>La copie de mise à jour ne peut pas être écrite.</source>
         <translation>לא ניתן לכתוב את עותק העדכון.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="456"/>
+        <location filename="../../ui/updates_ui.py" line="475"/>
         <source>L&apos;installation actuelle d&apos;Azimut est introuvable.</source>
         <translation>ההתקנה הנוכחית של Azimut לא נמצאה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="460"/>
+        <location filename="../../ui/updates_ui.py" line="479"/>
         <source>L&apos;installation actuelle d&apos;Azimut n&apos;est pas valide.</source>
         <translation>ההתקנה הנוכחית של Azimut אינה תקינה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="468"/>
+        <location filename="../../ui/updates_ui.py" line="487"/>
         <source>Le fichier installé ne correspond pas au paquet vérifié.</source>
         <translation>הקובץ המותקן אינו תואם את החבילה המאומתת.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="472"/>
+        <location filename="../../ui/updates_ui.py" line="491"/>
         <source>L&apos;ancienne installation ne peut pas être sauvegardée.</source>
         <translation>לא ניתן לגבות את ההתקנה הקודמת.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="476"/>
+        <location filename="../../ui/updates_ui.py" line="495"/>
         <source>Le nouveau fichier ne peut pas être installé.</source>
         <translation>לא ניתן להתקין את הקובץ החדש.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="480"/>
+        <location filename="../../ui/updates_ui.py" line="499"/>
         <source>L&apos;archive de mise à jour est illisible ou invalide.</source>
         <translation>ארכיון העדכון אינו קריא או אינו תקין.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="484"/>
+        <location filename="../../ui/updates_ui.py" line="503"/>
         <source>Un outil nécessaire à l&apos;installation est introuvable.</source>
         <translation>כלי הדרוש להתקנה לא נמצא.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="488"/>
+        <location filename="../../ui/updates_ui.py" line="507"/>
         <source>Impossible de vérifier la version du nouveau paquet.</source>
         <translation>לא ניתן לאמת את גרסת החבילה החדשה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="492"/>
+        <location filename="../../ui/updates_ui.py" line="511"/>
         <source>La version du nouveau paquet ne correspond pas.</source>
         <translation>גרסת החבילה החדשה אינה תואמת.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="496"/>
+        <location filename="../../ui/updates_ui.py" line="515"/>
         <source>La signature du paquet de mise à jour est invalide.</source>
         <translation>החתימה של חבילת העדכון אינה תקינה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="500"/>
+        <location filename="../../ui/updates_ui.py" line="519"/>
         <source>Le gestionnaire de paquets requis est introuvable.</source>
         <translation>מנהל החבילות הנדרש לא נמצא.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="504"/>
+        <location filename="../../ui/updates_ui.py" line="523"/>
         <source>La demande d&apos;autorisation administrateur n&apos;a pas pu s&apos;afficher.</source>
         <translation>לא ניתן היה להציג את בקשת אישור המנהל.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="508"/>
+        <location filename="../../ui/updates_ui.py" line="527"/>
         <source>L&apos;autorisation administrateur a été refusée ou annulée.</source>
         <translation>אישור המנהל נדחה או בוטל.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="512"/>
+        <location filename="../../ui/updates_ui.py" line="531"/>
         <source>Le gestionnaire de paquets n&apos;a pas terminé dans le délai imparti.</source>
         <translation>מנהל החבילות לא סיים בזמן שהוקצב.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="516"/>
+        <location filename="../../ui/updates_ui.py" line="535"/>
         <source>Le gestionnaire de paquets n&apos;a pas pu installer la mise à jour.</source>
         <translation>מנהל החבילות לא הצליח להתקין את העדכון.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="520"/>
+        <location filename="../../ui/updates_ui.py" line="539"/>
         <source>La mise à jour est installée, mais Azimut n&apos;a pas pu redémarrer.</source>
         <translation>העדכון הותקן, אך Azimut לא הצליח להפעיל מחדש.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="464"/>
+        <location filename="../../ui/updates_ui.py" line="483"/>
         <source>Le dossier d&apos;installation n&apos;est pas accessible en écriture.</source>
         <translation>תיקיית ההתקנה אינה ניתנת לכתיבה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="115"/>
+        <location filename="../../ui/updates_ui.py" line="134"/>
         <source>Catalogue de mise à jour invalide.</source>
         <translation>קטלוג עדכונים לא תקין.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="116"/>
+        <location filename="../../ui/updates_ui.py" line="135"/>
         <source>La mise à jour n&apos;a pas pu être installée.</source>
         <translation>לא ניתן היה להתקין את העדכון.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="368"/>
+        <location filename="../../ui/updates_ui.py" line="387"/>
         <source>Contenu de mise à jour illisible.</source>
         <translation>תוכן עדכון בלתי קריא.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="372"/>
+        <location filename="../../ui/updates_ui.py" line="391"/>
         <source>Le paquet reçu dépasse la taille annoncée.</source>
         <translation>החבילה שהתקבלה חורגת מהגודל שהוכרז.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="376"/>
+        <location filename="../../ui/updates_ui.py" line="395"/>
         <source>Le fichier de mise à jour n&apos;a pas pu être finalisé.</source>
         <translation>לא ניתן היה לסיים את קובץ העדכון.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="380"/>
+        <location filename="../../ui/updates_ui.py" line="399"/>
         <source>Le fichier de mise à jour est introuvable.</source>
         <translation>לא ניתן היה למצוא את קובץ העדכון.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="384"/>
+        <location filename="../../ui/updates_ui.py" line="403"/>
         <source>Téléchargement incomplet ; reprise en cours.</source>
         <translation>הורדה לא מלאה; התאוששות בעיצומה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="388"/>
+        <location filename="../../ui/updates_ui.py" line="407"/>
         <source>Le paquet téléchargé n&apos;a pas la taille annoncée.</source>
         <translation>החבילה שהורדת אינה בגודל המפורסם.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="392"/>
+        <location filename="../../ui/updates_ui.py" line="411"/>
         <source>Le paquet téléchargé ne peut pas être relu.</source>
         <translation>לא ניתן להפעיל מחדש את החבילה שהורדת.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="396"/>
+        <location filename="../../ui/updates_ui.py" line="415"/>
         <source>Le téléchargement n&apos;a pas pu reprendre.</source>
         <translation>לא ניתן היה להמשיך את ההורדה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="400"/>
+        <location filename="../../ui/updates_ui.py" line="419"/>
         <source>Téléchargement annulé.</source>
         <translation>ההורדה בוטלה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="404"/>
+        <location filename="../../ui/updates_ui.py" line="423"/>
         <source>Le verrou du cache de mise à jour est inaccessible.</source>
         <translation>נעילת מטמון העדכון אינה נגישה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="408"/>
+        <location filename="../../ui/updates_ui.py" line="427"/>
         <source>Le verrou du cache de mise à jour est indisponible.</source>
         <translation>נעילת מטמון העדכון אינה זמינה.</translation>
     </message>
     <message>
-        <location filename="../../ui/updates_ui.py" line="412"/>
+        <location filename="../../ui/updates_ui.py" line="431"/>
         <source>Un autre téléchargement de cette version est déjà en cours.</source>
         <translation>הורדה נוספת של גרסה זו כבר מתבצעת.</translation>
     </message>
@@ -8621,13 +8755,13 @@ L&apos;état précédent est enregistré pour permettre l&apos;annulation.</sour
     <name>WriteWorker</name>
     <message>
         <location filename="../../core/history.py" line="97"/>
-        <location filename="../../modules/tags/workers.py" line="924"/>
+        <location filename="../../modules/tags/workers.py" line="941"/>
         <source>Modifications refusées : {reason}</source>
         <translation>שינויים נדחו: {reason}</translation>
     </message>
     <message>
         <location filename="../../core/history.py" line="98"/>
-        <location filename="../../modules/tags/workers.py" line="965"/>
+        <location filename="../../modules/tags/workers.py" line="982"/>
         <source>{ok} fichier(s) modifié(s), {errors} erreur(s)</source>
         <translation>שונו {ok} קבצים, {errors} שגיאות</translation>
     </message>

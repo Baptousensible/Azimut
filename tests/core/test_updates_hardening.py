@@ -1274,14 +1274,35 @@ def test_apply_appimage_update_verifies_source_and_final_file_only(tmp_path, mon
     calls: list[Path] = []
     original = apply_mod.verify_file
 
-    def counting(path, size, digest):
+    def counting(path, size, digest, **kwargs):
         calls.append(Path(path))
-        return original(path, size, digest)
+        return original(path, size, digest, **kwargs)
 
     monkeypatch.setattr(apply_mod, "verify_file", counting)
     apply_appimage_update(source, old, expected_size=len(BODY),
                           expected_sha256=_digest(BODY))
-    assert calls == [source, old.resolve()]
+    # Le paquet source n'est plus relu avant la copie : la copie vérifie taille et
+    # empreinte, puis seul le fichier réellement installé est relu.
+    assert calls == [old.resolve()]
+
+
+@POSIX_ONLY
+def test_apply_appimage_update_reports_copy_then_verified_progress(tmp_path):
+    old = tmp_path / "Azimut-0.5.0-linux-x86_64.AppImage"
+    old.write_bytes(b"ancienne version")
+    old.chmod(0o755)
+    source = tmp_path / "new.AppImage"
+    source.write_bytes(BODY)
+    events: list[tuple[str, int, int]] = []
+    apply_appimage_update(source, old, expected_size=len(BODY),
+                          expected_sha256=_digest(BODY),
+                          progress=lambda stage, done, total: events.append((stage, done, total)))
+    copy = [(done, total) for stage, done, total in events if stage == "copy"]
+    verify = [(done, total) for stage, done, total in events if stage == "verify_installed"]
+    assert copy and copy[-1] == (len(BODY), len(BODY))
+    assert verify and verify[-1] == (len(BODY), len(BODY))
+    stages = [stage for stage, _done, _total in events]
+    assert stages.index("copy") < stages.index("verify_installed")
 
 
 def _make_tar(path: Path, entries: list[tuple[str, bytes | None, str | None]]) -> None:
@@ -1458,14 +1479,16 @@ def test_macos_bundle_passes_team_requirement_to_codesign(tmp_path, monkeypatch)
     assert error.value.code == "apply_signature_invalid"
 
 
-def _fake_app_tar(path: Path, version: str, *, fail_version: bool = False) -> None:
-    script = (
-        "#!/bin/sh\n"
-        f"if [ \"$1\" = '--version' ]; then echo 'Azimut {version}'; exit 0; fi\n"
-        "exit 1\n"
-    ).encode()
-    if fail_version:
-        script = script.replace(version.encode(), b"9.9.9", 1)
+def _fake_app_tar(path: Path, version: str, *, fail_version: bool = False,
+                  script: bytes | None = None) -> None:
+    if script is None:
+        script = (
+            "#!/bin/sh\n"
+            f"if [ \"$1\" = '--version' ]; then echo 'Azimut {version}'; exit 0; fi\n"
+            "exit 1\n"
+        ).encode()
+        if fail_version:
+            script = script.replace(version.encode(), b"9.9.9", 1)
     with tarfile.open(path, "w:gz") as tar:
         root = tarfile.TarInfo("Azimut-0.3.0-linux-x86_64")
         root.type = tarfile.DIRTYPE
@@ -1507,6 +1530,67 @@ def test_apply_tar_update_replaces_install_and_checks_version(tmp_path):
                                             capture_output=True, text=True).stdout
     assert (install_root / "LISEZMOI.txt").read_text(encoding="utf-8") == "lisez-moi"
     assert not list(tmp_path.glob("Azimut-0.2.1-linux-x86_64.bak-*"))
+
+
+@POSIX_ONLY
+def test_apply_tar_update_checks_version_once_and_reports_progress(tmp_path):
+    install_root = tmp_path / "Azimut-0.2.1-linux-x86_64"
+    old_dir = install_root / "Azimut"
+    old_dir.mkdir(parents=True)
+    old_exe = old_dir / "Azimut"
+    old_exe.write_text("#!/bin/sh\necho ancien\n", encoding="utf-8")
+    old_exe.chmod(0o755)
+    counter = tmp_path / "version-appels"
+    script = (
+        "#!/bin/sh\n"
+        f"if [ \"$1\" = '--version' ]; then echo x >> '{counter}'; "
+        "echo 'Azimut 0.3.0'; exit 0; fi\n"
+        "exit 1\n"
+    ).encode()
+    archive = tmp_path / "update.tar.gz"
+    _fake_app_tar(archive, "0.3.0", script=script)
+    events: list[tuple[str, int, int]] = []
+    apply_tar_update(
+        archive, old_exe, install_root,
+        expected_size=archive.stat().st_size,
+        expected_sha256=_digest(archive.read_bytes()),
+        expected_version="0.3.0",
+        progress=lambda stage, done, total: events.append((stage, done, total)))
+    # Le nouvel exécutable n'est interrogé qu'une fois (avant l'échange atomique).
+    assert counter.read_text(encoding="utf-8").splitlines() == ["x"]
+    stages = [stage for stage, _done, _total in events]
+    for expected in ("extract", "sync", "check", "install"):
+        assert expected in stages
+    extract = [(done, total) for stage, done, total in events
+               if stage == "extract" and total > 0]
+    assert extract and extract[-1][1] == archive.stat().st_size
+    assert extract[-1][0] == extract[-1][1]
+    assert [done for done, _total in extract] == sorted(done for done, _total in extract)
+
+
+@POSIX_ONLY
+def test_apply_tar_update_rejects_changed_archive_without_rereading(tmp_path, monkeypatch):
+    install_root = tmp_path / "Azimut-0.2.1-linux-x86_64"
+    old_dir = install_root / "Azimut"
+    old_dir.mkdir(parents=True)
+    old_exe = old_dir / "Azimut"
+    old_exe.write_text("#!/bin/sh\necho ancien\n", encoding="utf-8")
+    old_exe.chmod(0o755)
+    archive = tmp_path / "update.tar.gz"
+    _fake_app_tar(archive, "0.3.0")
+
+    def forbidden(*_args, **_kwargs):
+        raise AssertionError("verify_file ne doit pas relire l'archive TAR")
+
+    monkeypatch.setattr(apply_mod, "verify_file", forbidden)
+    with pytest.raises(UpdateApplyError) as error:
+        apply_tar_update(
+            archive, old_exe, install_root,
+            expected_size=archive.stat().st_size,
+            expected_sha256="0" * 64,
+            expected_version="0.3.0")
+    assert error.value.code == "apply_source_invalid"
+    assert old_exe.read_text(encoding="utf-8").endswith("ancien\n")
 
 
 @POSIX_ONLY
@@ -1771,7 +1855,8 @@ def test_apply_tar_update_syncs_once_before_swap(tmp_path, monkeypatch):
     archive = tmp_path / "update.tar.gz"
     _fake_app_tar(archive, "0.3.0")
     events: list[str] = []
-    monkeypatch.setattr(apply_mod.os, "sync", lambda: events.append("sync"))
+    monkeypatch.setattr(apply_mod, "_sync_filesystem",
+                        lambda _path: events.append("sync"))
     original_swap = apply_mod.swap_directory_transactionally
 
     def swap(*args, **kwargs):
@@ -1785,6 +1870,32 @@ def test_apply_tar_update_syncs_once_before_swap(tmp_path, monkeypatch):
         expected_sha256=_digest(archive.read_bytes()),
         expected_version="0.3.0")
     assert events == ["sync", "swap"]
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="syncfs Linux")
+def test_sync_filesystem_uses_syncfs_and_falls_back_to_sync(tmp_path, monkeypatch):
+    opened: list[int] = []
+    calls: list[str] = []
+
+    class FakeLib:
+        def __init__(self):
+            def syncfs(fd):
+                opened.append(fd)
+                return 0
+            self.syncfs = syncfs
+
+    monkeypatch.setattr(apply_mod.ctypes, "CDLL", lambda *_a, **_k: FakeLib())
+    monkeypatch.setattr(apply_mod.os, "sync", lambda: calls.append("sync"))
+    apply_mod._sync_filesystem(tmp_path)
+    assert len(opened) == 1
+    assert calls == []
+
+    def no_cdll(*_args, **_kwargs):
+        raise OSError("libc indisponible")
+
+    monkeypatch.setattr(apply_mod.ctypes, "CDLL", no_cdll)
+    apply_mod._sync_filesystem(tmp_path)
+    assert calls == ["sync"]
 
 
 def test_safe_extract_zip_rejects_traversal_and_symlink(tmp_path):

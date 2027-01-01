@@ -7,6 +7,26 @@ la précision des outils, la direction donnée aux fichiers.
 Tous les traitements lourds s'exécutent en arrière-plan : l'interface ne se fige jamais et
 chaque opération peut être annulée proprement.
 
+## Aperçu
+
+Les captures ci-dessous montrent l'interface réelle, en français, en thème clair et en thème
+sombre, avec les cinq kits de couleurs et les deux styles de surfaces.
+
+**Les cinq kits de couleurs — accueil (Atlas), style Neumorphism :**
+
+![Azimut — accueil Atlas avec les cinq kits de couleurs, en clair et en sombre](screenshots/apercu-atlas-kits.png)
+
+**Les cinq kits de couleurs — Préférences (page Apparence) :**
+
+![Azimut — Préférences, page Apparence avec les cinq kits de couleurs, en clair et en sombre](screenshots/apercu-preferences-kits.png)
+
+**Les deux styles de surfaces — Basic et Neumorphism, kit Azimut :**
+
+![Azimut — accueil Atlas en styles Basic et Neumorphism, en clair et en sombre](screenshots/apercu-styles.png)
+
+Les planches sont générées hors écran à partir de l'interface réelle par
+`python tools/make_screenshots.py`.
+
 ## Azimut, le lanceur
 
 **Azimut** est le couteau suisse pour convertir, dédoublonner et ranger vos médias. Sa première page regroupe une carte par module, avec son état
@@ -21,10 +41,10 @@ des binaires.
 |---|---|
 | **Dedup** (`dedup`) | Détection et suppression des doublons : hachage du contenu, similarité visuelle, Live Photos (photo + courte vidéo), fichiers modifiés entre deux dossiers, comparaison par prévisualisation avec **lecteur audio et vidéo intégré** (lecture, déplacement, volume, sans ouvrir d'application externe). Un mode plein écran (F11) replie l'en-tête, les dossiers et le sélecteur : l'arbre, l'aperçu et les corrections prennent tout l'écran. |
 | **Takeout** (`takeout`) | Réinjecte dates et positions GPS d'un export Google Photos (JSON compagnons) dans les photos et vidéos, avec annulation. |
-| **Convert** (`convert`) | Conversion audio, vidéo et images via FFmpeg, par lots. L'extension d'origine reste ajoutée au nouveau nom par défaut (« photo_jpg.avif ») ; une option permet de l'omettre (« photo.avif ») pour garder des noms alignés dans Scope. Format de sortie au choix par famille (AVIF, WebP, H.264, Opus, FLAC…), qualité réglée à la main par curseurs (CRF, preset, débit). Dans « Réglages > Vidéos », les listes « Vidéo » et « Audio » proposent aussi « Original » pour garder le codec d'origine : on peut ne réencoder que l'audio ou que la vidéo (la vidéo d'origine est copiée sans réencodage dans le conteneur choisi : MKV, MP4, MOV ou WebM ; il doit accepter le codec vidéo d'origine). Les listes « Images » et « Audio » proposent aussi « Copie telle quelle » : ces fichiers sont recopiés à l'identique dans le dossier de sortie (métadonnées comprises), par exemple pour ne convertir que les vidéos d'un dossier mixte. Chaque fichier produit est contrôlé (une sortie vide n'est jamais comptée comme réussie) ; les autres fichiers (PDF, documents…) sont copiés par défaut et les JSON Takeout déjà réinjectés ne sont pas recopiés par défaut. Les vidéos entrelacées (VRO de camescope, DVD, DV) sont désentrelacées automatiquement en double rythme, ce qui supprime les hachures horizontales des mouvements rapides ; une vidéo de ces formats déjà convertie par Azimut est refaite une fois au passage suivant, pour perdre ses hachures. Une sortie plus ancienne que le journal de reprise du dossier reste « Déjà convertie » : pour la refaire, choisissez un autre dossier de sortie ou supprimez l'ancienne sortie. La position GPS des vidéos MP4/QuickTime est recopiée de la source via ExifTool, sauf avec « Retirer les métadonnées ». Les profils matériels couvrent NVENC, QSV, VA-API, VideoToolbox et AMD AMF (H.264/H.265). Pour les vidéos à piste stéréo unique dont le son n'est que d'un côté (en tout ou par passages, comme une compilation de camescope), le bouton « Passer en mono » analyse le son de la file, marque les vidéos concernées (« Mono ») et recentre en mono les passages sur un côté (même signal sur les deux canaux) tout en gardant le reste en stéréo ; seuls les passages d'au moins 2 s sur un côté sont recentrés, donc de brefs déséquilibres au milieu d'un vrai stéréo restent intacts ; ces passages gardent leur volume et les vidéos sans anomalie ne sont pas modifiées (un second clic annule). Sans dossier de sortie choisi, « Démarrer la conversion » affiche une zone interactive qui propose d'en choisir un ou d'utiliser « `<source>_Converted` » à côté des dossiers ajoutés. |
+| **Convert** (`convert`) | Conversion audio, vidéo et images via FFmpeg, par lots. L'extension d'origine reste ajoutée au nouveau nom par défaut (« photo_jpg.avif ») ; une option permet de l'omettre (« photo.avif ») pour garder des noms alignés dans Scope. Format de sortie au choix par famille (AVIF, WebP, H.264, Opus, FLAC…), qualité réglée à la main par curseurs (CRF, preset, débit). Dans « Réglages > Vidéos », les listes « Vidéo » et « Audio » proposent aussi « Original » pour garder le codec d'origine : on peut ne réencoder que l'audio ou que la vidéo (la vidéo d'origine est copiée sans réencodage dans le conteneur choisi : MKV, MP4, MOV ou WebM ; il doit accepter le codec vidéo d'origine). Les listes « Images » et « Audio » proposent aussi « Copie telle quelle » : ces fichiers sont recopiés à l'identique dans le dossier de sortie (métadonnées comprises), par exemple pour ne convertir que les vidéos d'un dossier mixte. Chaque fichier produit est contrôlé (une sortie vide n'est jamais comptée comme réussie) ; les autres fichiers (PDF, documents…) sont copiés par défaut et les JSON Takeout déjà réinjectés ne sont pas recopiés par défaut. Les vidéos entrelacées (VRO de camescope, DVD, DV) sont désentrelacées automatiquement en double rythme, ce qui supprime les hachures horizontales des mouvements rapides ; une vidéo de ces formats déjà convertie par Azimut est refaite une fois au passage suivant, pour perdre ses hachures. Une sortie plus ancienne que le journal de reprise du dossier reste « Déjà convertie » : pour la refaire, choisissez un autre dossier de sortie ou supprimez l'ancienne sortie. La position GPS des vidéos MP4/QuickTime est recopiée de la source via ExifTool, sauf avec « Retirer les métadonnées ». Les profils matériels couvrent NVENC, QSV, VA-API, VideoToolbox et AMD AMF (H.264/H.265). Pour les vidéos et audios à piste stéréo unique dont le son n'est que d'un côté (en tout ou par passages, comme une compilation de camescope), le bouton « Passer en mono » analyse le son de la file, marque les fichiers concernés (« Mono ») et convertit toute leur piste audio en mono (un seul canal, ou deux canaux portant le même signal mono pour les sorties WebM) ; un fichier est retenu si un passage unilatéral dure au moins la moitié de sa durée audible (hors silences), borné entre 10 s et 20 s sans jamais dépasser cette durée audible (un fichier de moins de 10 s audibles doit donc être unilatéral sur toute sa durée), et si ces passages couvrent au moins la moitié de la durée audible. Un passage d'au moins 2 min est retenu même s'il est minoritaire : une vieille cassette avec des séquences de 10 min d'un seul côté séparées par du stéréo est donc détectée, tandis qu'une longue vidéo stéréo avec un court passage panné reste intacte. Le côté faible peut contenir un bruit de fond jusqu'à -35 dBFS et rester 20 dB sous l'autre voie, celle-ci devant rester audible ; des passages séparés par du vrai stéréo ne se cumulent pas. Le mélange en mono est pondéré selon l'énergie mesurée de chaque voie : un fichier entièrement ou très majoritairement unilatéral garde le niveau de sa voie active ; un fichier mixte répartit le mélange entre cette voie et le stéréo (stéréo équilibré : 0,5 / 0,5), donc de brefs déséquilibres au milieu d'un vrai stéréo restent intacts ; les fichiers sans anomalie ne sont pas modifiés (un second clic annule). Sans dossier de sortie choisi, « Démarrer la conversion » affiche une zone interactive qui propose d'en choisir un ou d'utiliser « `<source>_Converted` » à côté des dossiers ajoutés. |
 | **Scope** (`scope`) | Compare deux dossiers (arborescence et effectifs par type), en lecture seule : compare la structure et les effectifs d'une copie ou d'une conversion. Les noms restent listés à l'ouverture des familles ; l'audit optionnel « Vérifier le contenu » compare les empreintes BLAKE2b des images, des fichiers audio, des documents et des autres fichiers dans chaque dossier et signale les contenus manquants ou modifiés. Un contenu identique retrouvé sous un autre nom n'est pas compté ; un même nom dont le contenu change n'est pas automatiquement une différence, le contenu étant d'abord recherché ailleurs. L'audit compare les octets exacts ; pour les images lisibles par Pillow, un dHash complète l'empreinte et reconnaît un réencodage (JPEG → AVIF ou WebP) dans un même dossier et une même famille. Les vidéos ne sont pas vérifiées : leurs noms et effectifs restent listés, et un double-clic ouvre le fichier dans l'application associée pour une comparaison manuelle. Pendant l'audit, la barre de progression est découpée en deux phases légendées : empreintes exactes (rapide), puis analyse visuelle des images (plus lente). Les fichiers audio, les documents et les autres fichiers restent comparés octet par octet. Un JSON Takeout reste un document : avec « Tous les types », son absence est signalée séparément du média ; décochez « Documents et code » pour ne comparer que les médias. Le mode « Plein écran » (F11) replie la préparation et donne tout l'écran à l'arborescence et aux options de tri ; les actions et la progression restent accessibles, Échap en sort. |
 | **Rename** (`rename`) | Inscrit la date de prise de vue (lue dans les métadonnées) dans le nom des photos, vidéos et fichiers audio, avec confirmation détaillée et annulation. |
-| **Tags** (`tags`) | Lecture, modification et suppression des métadonnées (EXIF, IPTC, XMP) via ExifTool. Un mode « Plein écran » (F11) replie l'en-tête, la barre d'outils et la zone de dépôt pour donner la place aux tableaux, à l'aperçu et aux préréglages ; F11, Échap ou le bouton en sortent. |
+| **Tags** (`tags`) | Lecture, modification et suppression des métadonnées (EXIF, IPTC, XMP) via ExifTool. La date des vidéos WebM/MKV (`Info:DateTimeOriginal`) est modifiable sur place, avec sauvegarde `_original` optionnelle et annulation. Un mode « Plein écran » (F11) replie l'en-tête, la barre d'outils et la zone de dépôt pour donner la place aux tableaux, à l'aperçu et aux préréglages ; F11, Échap ou le bouton en sortent. |
 
 Dans les barres d'actions, « Démarrer » et « Annuler » forment une capsule animée pendant le compte à rebours, puis la capsule se sépare en traitement (« Conversion en cours… » dans Convert, avec « Pause » entre le traitement et « Annuler ») ; « Annuler » reste masqué au repos. Dans Convert, l'analyse du son affiche « Annuler l'analyse du son » près de la barre de progression. Dans *Préférences → Outils externes*, un seul bouton « Détecter » vérifie les trois binaires.
 
@@ -76,6 +96,11 @@ Les releases GitHub proposent, en plus des paquets Windows et macOS :
   (`sudo dnf install ./Azimut-*.rpm`) ;
 - **Linux — portable** : `Azimut-…-linux-x86_64.tar.gz`, pour les autres distributions.
 
+Au lancement d'une AppImage, Azimut propose une fois de déplacer l'AppImage et son lien
+fixe `Azimut.AppImage` dans `~/Applications` (créé si besoin) et de créer un raccourci sur
+le Bureau. Un raccourci Azimut déjà présent sur le Bureau est mis à jour vers ce lien au
+lieu d'être dupliqué. L'action reste disponible dans *Préférences → Mises à jour*.
+
 FFmpeg, FFprobe et ExifTool sont inclus dans tous ces paquets. La construction est décrite dans
 [BUILD.md](BUILD.md) et la publication dans [RELEASING.md](RELEASING.md).
 
@@ -93,7 +118,8 @@ sudo rpm -Uvh --replacepkgs --nosignature Azimut-…-linux-x86_64.rpm   # paquet
 Quand ce bouton est présent, *Préférences → Mises à jour → « Désinstaller Azimut… »* retire
 l'application de cet ordinateur : paquet `.deb`/`.rpm` via le gestionnaire de la distribution
 (`apt-get`, `dnf`, `zypper` ou `rpm` avec la fenêtre polkit), AppImage (avec son lien fixe
-`Azimut.AppImage`) ou dossier `.tar.gz`, installeur Windows (lance `unins000.exe` en mode
+`Azimut.AppImage`, ainsi que le raccourci du Bureau et l'icône créés par Azimut) ou dossier
+`.tar.gz`, installeur Windows (lance `unins000.exe` en mode
 silencieux), dossier portable Windows ou application macOS (déplacée dans la Corbeille). Les préférences, l'historique, les journaux et
 vos fichiers ne sont pas supprimés ; les paquets de mise à jour téléchargés sont retirés du
 cache. Une installation Microsoft Store se désinstalle dans *Paramètres → Applications*. Sur
@@ -161,7 +187,8 @@ AppImage pour une AppImage, installeur Windows, DMG macOS, archive portable). Le
   `Azimut.AppImage`, dans le même dossier, suit la version installée ; les raccourcis
   `.desktop` du compte qui visaient l'ancien fichier sont redirigés vers ce lien (ou vers le
   nouveau fichier s'il est déjà occupé, sans jamais l'écraser), puis Azimut redémarre. Sinon
-  le dossier est ouvert avec les instructions.
+  le dossier est ouvert avec les instructions. Une AppImage rangée dans `~/Applications`
+  conserve ce lien fixe et le raccourci du Bureau après chaque mise à jour.
 - **Windows** : l'installeur Inno s'ouvre après confirmation, Azimut se ferme pour le laisser
   travailler ; l'archive portable est remplacée par un processus d'aide après fermeture.
 - **macOS** : le DMG vérifié est monté et le bundle est remplacé dans *Applications* s'il est

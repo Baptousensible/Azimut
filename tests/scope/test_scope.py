@@ -3033,8 +3033,8 @@ def test_scope_embedded_leaves_the_host_background_visible(qapp, theme):
         assert all(image.pixelColor(point).name() == "#ff00ff" for point in points)
         card_point = card.mapTo(host, QPoint(card.width() - 12, card.height() - 12))
         if neu.is_active():
-            # En Neumorphism la face est en retrait de la bande d'ombre : on la sonde
-            # au cœur pour vérifier qu'elle reste opaque et garde les tons Neu.
+            # En Neumorphism la face occupe toute la carte : on la sonde près du bord
+            # pour vérifier qu'elle reste opaque et garde les tons Neu.
             tok = neu.tokens()
             card_point = card.mapTo(host, QPoint(card.width() - 40, card.height() - 40))
             colour = image.pixelColor(card_point)

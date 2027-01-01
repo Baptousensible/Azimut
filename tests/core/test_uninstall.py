@@ -141,6 +141,59 @@ def test_appimage_removal_never_deletes_regular_file_at_alias_name(tmp_path):
     assert alias.read_bytes() == b"fichier utilisateur"
 
 
+@pytest.mark.skipif(os.name != "posix", reason="Liens et scripts POSIX")
+def test_prepare_uninstall_appimage_removes_managed_shortcut_and_icon(tmp_path):
+    from azimut.core.updates import launchers
+
+    source = _executable(tmp_path / "Azimut-0.6.0-linux-x86_64.AppImage")
+    icon = tmp_path / "azimut.png"
+    icon.write_bytes(b"\x89PNG icone")
+    setup = launchers.install_appimage(source, icon_source=icon)
+    assert setup.desktop_shortcut is not None
+    copied_icon = setup.path.parent / launchers.MANAGED_ICON_NAME
+    assert copied_icon.is_file()
+
+    plan = prepare_uninstall(InstallTarget(
+        InstallKind.APPIMAGE, "linux-x64-appimage", install_path=setup.path))
+    assert plan.cleanup == (setup.desktop_shortcut, copied_icon)
+    program, args = removal_command(plan, pid=2**31 - 1)
+    result = subprocess.run([program, *args], capture_output=True, text=True,
+                            timeout=5, check=False)
+    assert result.returncode == 0, result.stderr
+    assert not setup.path.exists()
+    assert not setup.stable.exists() and not setup.stable.is_symlink()
+    assert not setup.desktop_shortcut.exists()
+    assert not copied_icon.exists()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Liens et scripts POSIX")
+def test_appimage_removal_preserves_unmanaged_shortcut_and_modified_file(tmp_path):
+    from azimut.core.updates import launchers
+
+    source = _executable(tmp_path / "Azimut-0.6.0-linux-x86_64.AppImage")
+    setup = launchers.install_appimage(source)
+    assert setup.desktop_shortcut is not None
+    desktop = setup.desktop_shortcut.parent
+    custom = desktop / "mon-azimut.desktop"
+    custom.write_text(
+        f"[Desktop Entry]\nType=Application\nName=Azimut\nExec={setup.stable}\n",
+        encoding="utf-8")
+
+    plan = prepare_uninstall(InstallTarget(
+        InstallKind.APPIMAGE, None, install_path=setup.path))
+    assert custom not in plan.cleanup
+    # Le raccourci géré est remplacé par un fichier utilisateur après la préparation :
+    # le script ne doit pas le supprimer sans le marqueur Azimut.
+    setup.desktop_shortcut.write_text("fichier utilisateur\n", encoding="utf-8")
+    program, args = removal_command(plan, pid=2**31 - 1)
+    result = subprocess.run([program, *args], capture_output=True, text=True,
+                            timeout=5, check=False)
+    assert result.returncode == 0, result.stderr
+    assert not setup.path.exists()
+    assert custom.read_text(encoding="utf-8").startswith("[Desktop Entry]")
+    assert setup.desktop_shortcut.read_text(encoding="utf-8") == "fichier utilisateur\n"
+
+
 @pytest.mark.skipif(os.name != "posix", reason="Permissions POSIX")
 def test_prepare_uninstall_appimage_refuses_read_only_parent(tmp_path, monkeypatch):
     appimage = _executable(tmp_path / "Azimut.AppImage")

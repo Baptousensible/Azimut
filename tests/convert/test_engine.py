@@ -284,8 +284,8 @@ def test_video_original_copies_video_and_encodes_audio():
     assert "-vf" not in cmd and "-color_trc" not in cmd and "-crf" not in cmd and "-preset" not in cmd
     assert "-af" not in cmd and "-/filter_complex" not in cmd and "asetnsamples" not in " ".join(cmd)
     repaired = engine.build_command(eff, Path("/in/a.mkv"), Path("/out/.a.part.mkv"), ffmpeg="ffmpeg",
-                                    encoders=ALL_ENC, probe=info, mono_intervals=[(0.0, 2.0)])
-    assert value(repaired, "-c:v") == "copy" and "asetnsamples" in value(repaired, "-af")
+                                    encoders=ALL_ENC, probe=info, mono=True)
+    assert value(repaired, "-c:v") == "copy" and value(repaired, "-af") == engine.MONO_DOWNMIX
     bare = engine.build_command(video, Path("/in/a.mp4"), Path("/out/.a.part.mkv"), ffmpeg="ffmpeg",
                                 encoders=ALL_ENC)
     assert value(bare, "-c:v") == "copy" and "-vf" not in bare and value(bare, "-c:a") == "aac"
@@ -366,11 +366,10 @@ def test_audio_original_keeps_audio_stream_and_encodes_video():
     video = profiles.compose_video(profiles.get_profile("video_mp4_h264"), profiles.AUDIO_COPY)
     info = MediaProbe(audio=[{"index": 1, "codec_name": "aac", "channels": 1}])
     cmd = engine.build_command(video, Path("/in/a.mkv"), Path("/out/.a.part.mp4"), ffmpeg="ffmpeg",
-                               encoders=ALL_ENC, probe=info, mono_intervals=[(0.0, 2.0)])
+                               encoders=ALL_ENC, probe=info, mono=True)
     assert video.audio_copy and not video.video_copy and video.audio_encoders == ()
     assert value(cmd, "-c:v") == "libx264" and value(cmd, "-c:a") == "copy"
     assert "-b:a" not in cmd and "-af" not in cmd and "-filter:a" not in cmd
-    assert "asetnsamples" not in " ".join(cmd) and "[az_mono]" not in " ".join(cmd)
     assert "0:1" in cmd                                                     # piste audio copiée mappée
     both = profiles.compose_video(profiles.get_profile("video_mkv_original"), profiles.AUDIO_COPY)
     cmd = engine.build_command(both, Path("/in/a.mkv"), Path("/out/.a.part.mkv"), ffmpeg="ffmpeg",

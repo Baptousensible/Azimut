@@ -1,6 +1,7 @@
 """Tests : lien fixe de l'AppImage et redirection des raccourcis ``.desktop``."""
 from __future__ import annotations
 
+import errno
 import os
 from pathlib import Path
 
@@ -370,3 +371,315 @@ def test_rewrite_redirects_a_shortcut_through_a_symlinked_folder(tmp_path):
     assert changed == [entry]
     assert entry.read_text(encoding="utf-8") == (
         f"[Desktop Entry]\nExec={new} %U\n")
+
+
+@POSIX_ONLY
+def test_install_appimage_moves_files_and_creates_desktop_shortcut(tmp_path):
+    home = tmp_path / "home"
+    _write(home / ".config" / "user-dirs.dirs",
+           'XDG_DESKTOP_DIR="$HOME/Bureau Perso"\n')
+    source_dir = tmp_path / "downloads"
+    source = source_dir / "Azimut-0.8.1-linux-x86_64.AppImage"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"appimage")
+    source.chmod(0o755)
+    old_alias = source_dir / launchers.APPIMAGE_ALIAS_NAME
+    old_alias.symlink_to(source.name)
+
+    result = launchers.install_appimage(source, home=home)
+
+    applications = home / "Applications"
+    assert result.moved is True
+    assert result.path == applications / source.name
+    assert result.path.read_bytes() == b"appimage"
+    assert result.stable == applications / launchers.APPIMAGE_ALIAS_NAME
+    assert result.stable.is_symlink()
+    assert os.readlink(result.stable) == source.name
+    assert result.stable.resolve() == result.path.resolve()
+    assert not source.exists()
+    assert not old_alias.exists() and not old_alias.is_symlink()
+    assert launchers.appimage_alias_for(result.path) == result.stable
+
+    desktop = home / "Bureau Perso"
+    assert result.created_shortcut is True
+    assert result.desktop_shortcut == desktop / "azimut.desktop"
+    assert result.desktop_shortcut.stat().st_mode & 0o111
+    content = result.desktop_shortcut.read_text(encoding="utf-8")
+    assert "Name=Azimut\n" in content
+    assert f"Exec={result.stable} %U\n" in content
+    assert f"TryExec={result.stable}\n" in content
+    assert "Icon=azimut\n" in content
+    assert launchers.appimage_setup_needed(result.path, home=home) is False
+
+
+@POSIX_ONLY
+def test_install_appimage_updates_existing_desktop_shortcut_without_duplicate(tmp_path):
+    home = tmp_path / "home"
+    source = tmp_path / "downloads" / "Azimut-0.8.1-linux-x86_64.AppImage"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"appimage")
+    source.chmod(0o755)
+    desktop = home / "Desktop"
+    existing = _write(
+        desktop / "mon-azimut.desktop",
+        f"[Desktop Entry]\nType=Application\nName=Azimut\nExec={source} %U\n"
+        f"TryExec={source}\nIcon=azimut\n")
+    menu = _write(
+        home / ".local" / "share" / "applications" / "azimut.desktop",
+        f'[Desktop Entry]\nExec=env FOO=1 "{source}" --flag\n')
+    older = _write(
+        desktop / "ancien-azimut.desktop",
+        "[Desktop Entry]\nExec=/opt/old/Azimut-0.7.0-linux-x86_64.AppImage\n")
+
+    result = launchers.install_appimage(source, home=home)
+
+    shortcut = home / "Applications" / launchers.APPIMAGE_ALIAS_NAME
+    assert result.moved is True
+    assert result.created_shortcut is False
+    assert result.desktop_shortcut == existing
+    assert sorted(path.name for path in desktop.glob("*.desktop")) == [
+        "ancien-azimut.desktop", "mon-azimut.desktop"]
+    assert existing.read_text(encoding="utf-8") == (
+        "[Desktop Entry]\nType=Application\nName=Azimut\n"
+        f"Exec={shortcut} %U\nTryExec={shortcut}\nIcon=azimut\n")
+    assert menu.read_text(encoding="utf-8") == (
+        f"[Desktop Entry]\nExec=env FOO=1 {shortcut} --flag\n")
+    assert older.read_text(encoding="utf-8") == (
+        f"[Desktop Entry]\nExec={shortcut}\n")
+
+
+@POSIX_ONLY
+def test_install_appimage_without_existing_shortcut_creates_missing_desktop_folder(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    source = tmp_path / "Azimut-0.8.1-linux-x86_64.AppImage"
+    source.write_bytes(b"appimage")
+    source.chmod(0o755)
+
+    result = launchers.install_appimage(source, home=home)
+
+    assert result.created_shortcut is True
+    assert result.desktop_shortcut == home / "Desktop" / "azimut.desktop"
+    assert result.desktop_shortcut.is_file()
+
+
+@POSIX_ONLY
+def test_install_appimage_quotes_spaces_and_percent_in_desktop_entry(tmp_path):
+    home = tmp_path / "Mon Home 100% $x"
+    home.mkdir()
+    source = tmp_path / "Azimut-0.8.1-linux-x86_64.AppImage"
+    source.write_bytes(b"appimage")
+    source.chmod(0o755)
+
+    result = launchers.install_appimage(source, home=home)
+
+    assert result.stable == home / "Applications" / launchers.APPIMAGE_ALIAS_NAME
+    content = result.desktop_shortcut.read_text(encoding="utf-8")
+    encoded_exec = str(result.stable).replace("$", r"\$").replace("%", "%%")
+    assert f'Exec="{encoded_exec}" %U\n' in content
+    # TryExec est un chemin brut : ni %% ni échappement de $.
+    assert f"TryExec={result.stable}\n" in content
+    assert "TryExec=\"" not in content
+    arguments = launchers._desktop_entry_arguments(result.desktop_shortcut)
+    assert str(result.stable) in arguments
+
+
+@POSIX_ONLY
+def test_install_appimage_reuses_an_old_azimut_desktop_without_appimage_path(tmp_path):
+    home = tmp_path / "home"
+    entry = _write(
+        home / "Desktop" / "azimut.desktop",
+        "[Desktop Entry]\nType=Application\nName=Azimut\n"
+        "Exec=Azimut %U\nTryExec=Azimut\nIcon=azimut\n")
+    source = tmp_path / "downloads" / "Azimut-0.8.1-linux-x86_64.AppImage"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"appimage")
+    source.chmod(0o755)
+
+    result = launchers.install_appimage(source, home=home)
+
+    shortcut = home / "Applications" / launchers.APPIMAGE_ALIAS_NAME
+    assert result.created_shortcut is False
+    assert result.desktop_shortcut == entry
+    assert sorted(path.name for path in (home / "Desktop").glob("*.desktop")) == [
+        "azimut.desktop"]
+    assert entry.read_text(encoding="utf-8") == (
+        "[Desktop Entry]\nType=Application\nName=Azimut\n"
+        f"Exec={shortcut} %U\nTryExec={shortcut}\nIcon=azimut\n")
+
+
+@POSIX_ONLY
+def test_install_appimage_marks_the_shortcut_trusted_with_gio(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    home.mkdir()
+    source = tmp_path / "Azimut-0.8.1-linux-x86_64.AppImage"
+    source.write_bytes(b"appimage")
+    source.chmod(0o755)
+    calls: list[list[str]] = []
+
+    def fake_run(command, **_kwargs):
+        calls.append(list(command))
+        return launchers.subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(launchers, "find_system_tool",
+                        lambda name, **kwargs: "/usr/bin/gio" if name == "gio" else None)
+    monkeypatch.setattr(launchers.subprocess, "run", fake_run)
+
+    result = launchers.install_appimage(source, home=home)
+
+    assert calls == [["/usr/bin/gio", "set", "-t", "string",
+                      str(result.desktop_shortcut), "metadata::trusted", "true"]]
+
+
+@POSIX_ONLY
+def test_install_appimage_copies_embedded_icon_for_the_shortcut(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    source = tmp_path / "Azimut-0.8.1-linux-x86_64.AppImage"
+    source.write_bytes(b"appimage")
+    source.chmod(0o755)
+    icon = tmp_path / "azimut.png"
+    icon.write_bytes(b"\x89PNG icone")
+
+    result = launchers.install_appimage(source, home=home, icon_source=icon)
+
+    copied = home / "Applications" / ".azimut.png"
+    assert copied.read_bytes() == b"\x89PNG icone"
+    assert f"Icon={copied}\n" in result.desktop_shortcut.read_text(encoding="utf-8")
+
+
+@POSIX_ONLY
+def test_install_appimage_repairs_a_stale_desktop_shortcut_when_already_in_applications(tmp_path):
+    home = tmp_path / "home"
+    applications = home / "Applications"
+    applications.mkdir(parents=True)
+    source = applications / "Azimut-0.8.1-linux-x86_64.AppImage"
+    source.write_bytes(b"appimage")
+    source.chmod(0o755)
+    alias = applications / launchers.APPIMAGE_ALIAS_NAME
+    alias.symlink_to(source.name)
+    desktop = home / "Desktop"
+    old_target = tmp_path / "Azimut-0.7.0-linux-x86_64.AppImage"
+    entry = _write(desktop / "azimut.desktop",
+                   f"[Desktop Entry]\nExec={old_target}\n")
+    assert launchers.appimage_setup_needed(source, home=home) is True
+
+    result = launchers.install_appimage(source, home=home)
+
+    assert result.moved is False
+    assert result.stable == alias
+    assert result.created_shortcut is False
+    assert result.desktop_shortcut == entry
+    assert entry.read_text(encoding="utf-8") == (
+        f"[Desktop Entry]\nExec={alias}\n")
+    assert launchers.appimage_setup_needed(source, home=home) is False
+
+
+@POSIX_ONLY
+def test_install_appimage_repoints_alias_from_an_older_version_in_applications(tmp_path):
+    home = tmp_path / "home"
+    applications = home / "Applications"
+    applications.mkdir(parents=True)
+    older = applications / "Azimut-0.7.0-linux-x86_64.AppImage"
+    older.write_bytes(b"old")
+    older.chmod(0o755)
+    alias = applications / launchers.APPIMAGE_ALIAS_NAME
+    alias.symlink_to(older.name)
+    source = tmp_path / "Azimut-0.8.1-linux-x86_64.AppImage"
+    source.write_bytes(b"new")
+    source.chmod(0o755)
+
+    result = launchers.install_appimage(source, home=home)
+
+    assert result.moved is True
+    assert result.stable == alias
+    assert os.readlink(alias) == source.name
+    assert alias.resolve() == (applications / source.name).resolve()
+    assert older.read_bytes() == b"old"
+
+
+@POSIX_ONLY
+def test_install_appimage_refuses_existing_destination_without_touching_source(tmp_path):
+    home = tmp_path / "home"
+    source = tmp_path / "downloads" / "Azimut-0.8.1-linux-x86_64.AppImage"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"nouvelle")
+    source.chmod(0o755)
+    alias = source.parent / launchers.APPIMAGE_ALIAS_NAME
+    alias.symlink_to(source.name)
+    destination = home / "Applications" / source.name
+    destination.parent.mkdir(parents=True)
+    destination.write_bytes(b"deja la")
+
+    with pytest.raises(launchers.AppImageSetupError) as error:
+        launchers.install_appimage(source, home=home)
+
+    assert error.value.code == "destination_exists"
+    assert source.read_bytes() == b"nouvelle"
+    assert alias.is_symlink() and alias.resolve() == source.resolve()
+    assert destination.read_bytes() == b"deja la"
+    assert not (home / "Desktop").exists()
+
+
+@POSIX_ONLY
+def test_install_appimage_accepts_a_fixed_name_as_the_real_file(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    source = tmp_path / launchers.APPIMAGE_ALIAS_NAME
+    source.write_bytes(b"appimage")
+    source.chmod(0o755)
+
+    result = launchers.install_appimage(source, home=home)
+
+    assert result.moved is True
+    assert result.path == home / "Applications" / launchers.APPIMAGE_ALIAS_NAME
+    assert result.stable == result.path
+    assert not result.path.is_symlink()
+    assert result.desktop_shortcut.is_file()
+
+
+@POSIX_ONLY
+def test_install_appimage_falls_back_to_copy_across_filesystems(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    home.mkdir()
+    source = tmp_path / "Azimut-0.8.1-linux-x86_64.AppImage"
+    source.write_bytes(b"appimage")
+    source.chmod(0o751)
+
+    def no_cross_device_link(_source, _destination):
+        raise OSError(errno.EXDEV, "cross-device")
+
+    monkeypatch.setattr(launchers.os, "link", no_cross_device_link)
+    result = launchers.install_appimage(source, home=home)
+
+    assert result.moved is True
+    assert result.path.read_bytes() == b"appimage"
+    assert result.path.stat().st_mode & 0o777 == 0o751
+    assert not source.exists()
+    assert not list(result.path.parent.glob(".*.part"))
+
+
+@POSIX_ONLY
+def test_install_appimage_updates_the_current_process_appimage_variable(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    home.mkdir()
+    source = tmp_path / "Azimut-0.8.1-linux-x86_64.AppImage"
+    source.write_bytes(b"appimage")
+    source.chmod(0o755)
+    mount = tmp_path / "mount"
+    mount.mkdir()
+    executable = mount / "Azimut"
+    executable.write_bytes(b"")
+    monkeypatch.setenv("APPIMAGE", str(source))
+    monkeypatch.setenv("APPDIR", str(mount))
+    monkeypatch.setattr(launchers.sys, "executable", str(executable))
+
+    result = launchers.install_appimage(source, home=home)
+
+    assert result.moved is True
+    assert os.environ["APPIMAGE"] == str(result.stable)
+    assert launchers.current_appimage_file() == result.path.resolve()
+    from azimut.core.updates import InstallKind, detect_install_target
+    target = detect_install_target(system="linux", executable=executable, env=os.environ)
+    assert target.kind is InstallKind.APPIMAGE
+    assert target.install_path == result.path.resolve()

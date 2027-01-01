@@ -481,7 +481,7 @@ def test_install_verifies_off_the_interface_thread(qapp, tmp_path, tmp_prefs, mo
     release = threading.Event()
     handed_off: list[bool] = []
     monkeypatch.setattr(updates_ui, "verify_file",
-                        lambda *_args: release.wait(2) and True)
+                        lambda *_args, **_kwargs: release.wait(2) and True)
     dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), _result(tmp_path))
     try:
         dialog._downloaded = tmp_path / "paquet.zip"
@@ -678,21 +678,31 @@ def _rpm_result(tmp_path: Path, package: Path, *, install_path: Path | None) -> 
         current_version="0.2.1")
 
 
-def test_rpm_auto_handoff_starts_the_package_helper(qapp, tmp_path, tmp_prefs, monkeypatch):
+def test_rpm_auto_handoff_installs_in_app_and_waits_for_new_window(
+        qapp, tmp_path, tmp_prefs, monkeypatch):
     import azimut.ui.updates_ui as updates_ui
 
     package = tmp_path / "Azimut-0.3.0-linux-x86_64.rpm"
     package.write_bytes(b"rpm")
-    executable = Path("/opt/azimut/Azimut")
+    executable = tmp_path / "Azimut"
+    executable.write_bytes(b"binaire")
     result = _rpm_result(tmp_path, package, install_path=executable)
     monkeypatch.setattr(updates_ui, "can_install_package", lambda kind: kind is InstallKind.RPM)
     monkeypatch.setattr(updates_ui.QMessageBox, "question",
                         lambda *_args, **_kwargs: QMessageBox.StandardButton.Yes)
+    installed: list[tuple[object, object, bool]] = []
+
+    def fake_install(path, kind, *, expected_size, expected_sha256, downgrade=False):
+        installed.append((path, kind, downgrade))
+
+    monkeypatch.setattr(updates_ui, "install_system_package", fake_install)
+    monkeypatch.setattr(updates_ui, "installed_package_version", lambda _kind: "0.3.0")
     calls: dict[str, object] = {}
 
     def fake_start(program, args):
-        calls["argv"] = [program, *args]
-        return (True, 1)
+        calls["program"] = program
+        calls["args"] = list(args)
+        return (True, 4321)
 
     monkeypatch.setattr(updates_ui.QProcess, "startDetached", fake_start)
     monkeypatch.setattr(updates_ui.QApplication, "quit", lambda: calls.setdefault("quit", True))
@@ -702,12 +712,61 @@ def test_rpm_auto_handoff_starts_the_package_helper(qapp, tmp_path, tmp_prefs, m
         assert "redémarrer" in dialog.install_button.text()
         dialog._downloaded = package
         dialog._handoff()
-        assert calls.get("quit")
-        assert calls["argv"][-8:] == [
-            "--apply-package-update", str(package), str(os.getpid()), "3", "0" * 64,
-            "0.3.0", "rpm", str(executable)]
+        assert read_update_outcome(tmp_path / "cache")["status"] == "started"
+        assert _wait_for(lambda: dialog._restarting)
+        assert installed == [(package, InstallKind.RPM, False)]
+        assert calls.get("program") == str(executable)
+        args = calls["args"]
+        assert args and args[0] == "--update-ready" and len(args) == 2
+        ready = Path(args[1])
+        assert ready.is_absolute() and ready.parent.name.startswith("azimut-update-ready-")
+        assert not ready.exists()
+        assert not calls.get("quit")
+        dialog.reject()
+        assert dialog._restarting and not dialog._closing
+        ready.write_bytes(b"ready")
+        assert _wait_for(lambda: bool(calls.get("quit")))
+        assert not ready.parent.exists()
         outcome = read_update_outcome(tmp_path / "cache")
-        assert outcome is not None and outcome["status"] == "started"
+        assert outcome is not None and outcome["status"] == "done"
+    finally:
+        if dialog._ready_path is not None:
+            ready = dialog._ready_path
+            import shutil
+            shutil.rmtree(ready.parent, ignore_errors=True)
+        dialog.deleteLater()
+
+
+def test_rpm_install_wrong_version_reports_failure_without_restart(
+        qapp, tmp_path, tmp_prefs, monkeypatch):
+    import azimut.ui.updates_ui as updates_ui
+
+    package = tmp_path / "Azimut-0.3.0-linux-x86_64.rpm"
+    package.write_bytes(b"rpm")
+    executable = tmp_path / "Azimut"
+    executable.write_bytes(b"binaire")
+    result = _rpm_result(tmp_path, package, install_path=executable)
+    monkeypatch.setattr(updates_ui, "can_install_package", lambda _kind: True)
+    monkeypatch.setattr(updates_ui.QMessageBox, "question",
+                        lambda *_args, **_kwargs: QMessageBox.StandardButton.Yes)
+    monkeypatch.setattr(updates_ui, "install_system_package", lambda *a, **k: None)
+    monkeypatch.setattr(updates_ui, "installed_package_version", lambda _kind: "9.9.9")
+    warnings: list[str] = []
+    monkeypatch.setattr(updates_ui, "plain_message",
+                        lambda *_args: warnings.append(_args[-1]))
+    launched: list[object] = []
+    monkeypatch.setattr(updates_ui.QProcess, "startDetached",
+                        lambda *_args: launched.append(True) or (True, 1))
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
+    try:
+        dialog._downloaded = package
+        dialog._handoff()
+        assert _wait_for(lambda: not dialog._applying and bool(warnings))
+        assert launched == [] and not dialog._restarting
+        assert warnings and "ne correspond pas" in warnings[0]
+        outcome = read_update_outcome(tmp_path / "cache")
+        assert outcome is not None and outcome["status"] == "failed"
+        assert outcome["message"] == "apply_version_mismatch"
     finally:
         dialog.deleteLater()
 
@@ -1101,7 +1160,8 @@ def test_rpm_downgrade_handoff_asks_the_package_manager_to_downgrade(
         published_at="2026-12-01T12:00:00Z",
         notes_url="https://github.com/Baptousensible/Azimut/releases/tag/v0.2.0",
         assets={"linux-x64-rpm": asset})
-    executable = Path("/opt/azimut/Azimut")
+    executable = tmp_path / "Azimut"
+    executable.write_bytes(b"binaire")
     result = CheckResult(
         manifest=manifest,
         target=InstallTarget(InstallKind.RPM, "linux-x64-rpm", install_path=executable),
@@ -1114,11 +1174,18 @@ def test_rpm_downgrade_handoff_asks_the_package_manager_to_downgrade(
     opened: list[str] = []
     monkeypatch.setattr(updates_ui.QDesktopServices, "openUrl",
                         lambda url: opened.append(url.toLocalFile()) or True)
+    downgrades: list[bool] = []
+
+    def fake_install(path, kind, *, expected_size, expected_sha256, downgrade=False):
+        downgrades.append(downgrade)
+
+    monkeypatch.setattr(updates_ui, "install_system_package", fake_install)
+    monkeypatch.setattr(updates_ui, "installed_package_version", lambda _kind: "0.2.0")
     calls: dict[str, object] = {}
 
     def fake_start(program, args):
         calls["argv"] = [program, *args]
-        return (True, 1)
+        return (True, 4321)
 
     monkeypatch.setattr(updates_ui.QProcess, "startDetached", fake_start)
     monkeypatch.setattr(updates_ui.QApplication, "quit", lambda: calls.setdefault("quit", True))
@@ -1127,14 +1194,19 @@ def test_rpm_downgrade_handoff_asks_the_package_manager_to_downgrade(
         assert dialog.is_downgrade is True
         dialog._downloaded = package
         dialog._handoff()
-        assert calls.get("quit")
-        assert calls["argv"][-9:] == [
-            "--apply-package-update", str(package), str(os.getpid()), "3", "0" * 64,
-            "0.2.0", "rpm", str(executable), "downgrade"]
+        assert _wait_for(lambda: dialog._restarting)
+        assert downgrades == [True]
         assert opened == []
+        # Ancienne version : pas d'option --update-ready (elle la refuserait).
+        assert calls["argv"] == [str(executable)]
+        assert _wait_for(lambda: bool(calls.get("quit")))
+        assert dialog._ready_path is None
         outcome = read_update_outcome(tmp_path / "cache")
-        assert outcome is not None and outcome["status"] == "started"
+        assert outcome is not None and outcome["status"] == "done"
     finally:
+        if dialog._ready_path is not None:
+            import shutil
+            shutil.rmtree(dialog._ready_path.parent, ignore_errors=True)
         dialog.deleteLater()
 
 

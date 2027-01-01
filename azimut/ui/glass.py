@@ -788,7 +788,7 @@ class GlassFrame(QFrame):
         super().paintEvent(event)          # bordures QSS (tirets, focus) par-dessus
 
     def _paint_neumorphic(self, painter: QPainter) -> None:
-        """Relief doux : face modelée, double ombre, survol et dépôt animés.
+        """Relief doux : face modelée, survol et dépôt animés.
 
         Les cartes peintes ici sont celles de la feuille Neumorphism : GlassFrame peint
         aussi les cartes ordinaires (``flat`` mais nommées ContentCard), dont le QSS est
@@ -804,10 +804,11 @@ class GlassFrame(QFrame):
                                    self._glass_radius, t=tok, depth=_ZONE_INSET_DEPTH)
         else:
             radius = self._glass_radius
-            # La bande réserve la double ombre entière ; ``paint_raised`` adapte le flou
-            # et le décalage pour qu'elle ne soit pas rognée par les bords du widget.
-            band = min(10.0, min(rect.width(), rect.height()) * 0.16)
-            face = neu.paint_raised(painter, rect, radius, t=tok, band=band)
+            # La face occupe tout le gabarit, comme la plaque Basic : les cartes
+            # gardent leur largeur, leur hauteur et la distance texte/bordure. Une
+            # bande d'ombre intérieure les rétrécissait et collait le texte au cadre.
+            face = neu.paint_raised(painter, rect.adjusted(0.5, 0.5, -0.5, -0.5), radius,
+                                    t=tok, band=0.0, shadows=False, inner_shade=1.0)
         face_radius = max(0.0, min(self._glass_radius, min(face.width(), face.height()) / 2.0))
         path = rounded_path(face, face_radius)
 

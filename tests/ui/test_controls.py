@@ -533,6 +533,7 @@ def test_hold_confirm_button_requires_a_full_hold(qapp) -> None:
     assert not hits and 0.0 < button._hold_progress < 1.0
     assert not button.grab().isNull()
     QTest.mouseRelease(button, Qt.MouseButton.LeftButton, pos=centre)
+    assert 0.0 < button._hold_progress < 1.0     # le retour animé part de la progression atteinte
     assert _wait_until(lambda: button._hold_progress == 0.0)
     assert not hits
 

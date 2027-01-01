@@ -35,8 +35,11 @@ from azimut.core.updates.install import (
     linux_package_name,
 )
 from azimut.core.updates.launchers import (
+    MANAGED_ICON_NAME,
     appimage_alias_for,
     link_points_to,
+    managed_desktop_icon,
+    managed_desktop_shortcuts,
     resolve_appimage_file,
 )
 from azimut.core.updates.manifest import UpdateError
@@ -62,6 +65,7 @@ class UninstallPlan:
     path: Path | None = None
     executable: Path | None = None
     aliases: tuple[Path, ...] = ()  # liens symboliques de lancement de l'AppImage
+    cleanup: tuple[Path, ...] = ()  # raccourci Bureau et icône créés par Azimut
 
 
 def _fail(message: str, code: str) -> None:
@@ -155,8 +159,18 @@ def _plan_appimage(target: InstallTarget) -> UninstallPlan:
         key = os.path.normpath(str(path))
         if all(os.path.normpath(str(existing)) != key for existing in aliases):
             aliases.append(path)
+    cleanup: list[Path] = []
+    try:
+        managed = managed_desktop_shortcuts(real)
+    except Exception:
+        managed = []
+    for shortcut in managed:
+        cleanup.append(shortcut)
+        icon = managed_desktop_icon(shortcut, real)
+        if icon is not None:
+            cleanup.append(icon)
     return UninstallPlan(InstallKind.APPIMAGE, "appimage", path=real,
-                         aliases=tuple(aliases))
+                         aliases=tuple(aliases), cleanup=tuple(cleanup))
 
 
 def _plan_tar(target: InstallTarget) -> UninstallPlan:
@@ -402,15 +416,40 @@ def removal_command(plan: UninstallPlan, *, pid: int,
                     or os.path.normpath(str(alias_path)) == real_key):
                 _invalid_target()
             aliases.append(alias_path)
-        if not aliases:
+        cleanup: list[Path] = []
+        seen = {real_key, *(os.path.normpath(str(alias_path)) for alias_path in aliases)}
+        for entry in plan.cleanup:
+            entry = Path(entry)
+            key = os.path.normpath(str(entry))
+            if not entry.is_absolute() or key in seen:
+                _invalid_target()
+            seen.add(key)
+            cleanup.append(entry)
+        if not aliases and not cleanup:
             remove = 'rm -f -- "$2"'
         else:
-            # Les liens de lancement ne sont retirés que s'ils sont toujours des liens
-            # symboliques : un fichier ordinaire placé à leur nom n'est jamais touché.
-            remove = ('rm -f -- "$2"; shift 2; '
-                      'for azimut_link in "$@"; do '
-                      'if [ -L "$azimut_link" ]; then rm -f -- "$azimut_link"; fi; done')
-        paths = [str(plan.path), *(str(alias_path) for alias_path in aliases)]
+            # Un lien de lancement n'est retiré que s'il est toujours un lien symbolique.
+            # Un raccourci du Bureau n'est retiré que s'il porte le marqueur Azimut ; une
+            # icône gérée n'est retirée que si elle est restée un fichier régulier voisin
+            # de l'AppImage. Un fichier ordinaire placé à leur nom est donc préservé.
+            remove = ('azimut_real="$2"; rm -f -- "$2"; shift 2; '
+                      'for azimut_file in "$@"; do '
+                      'case "${azimut_file##*/}" in '
+                      '*.desktop) '
+                      'managed=0; '
+                      'while IFS= read -r line || [ -n "$line" ]; do '
+                      '[ "$line" = "X-Azimut-Managed=true" ] && managed=1 && break; '
+                      'done < "$azimut_file" 2>/dev/null; '
+                      'if [ "$managed" = 1 ] && [ -f "$azimut_file" ] && [ ! -L "$azimut_file" ]; '
+                      'then rm -f -- "$azimut_file"; fi ;; '
+                      f'{MANAGED_ICON_NAME}) '
+                      'if [ -f "$azimut_file" ] && [ ! -L "$azimut_file" ] && '
+                      '[ "${azimut_file%/*}" = "${azimut_real%/*}" ]; '
+                      'then rm -f -- "$azimut_file"; fi ;; '
+                      '*) if [ -L "$azimut_file" ]; then rm -f -- "$azimut_file"; fi ;; '
+                      'esac; done')
+        paths = [str(plan.path), *(str(alias_path) for alias_path in aliases),
+                 *(str(entry) for entry in cleanup)]
         return "/bin/sh", ["-c", wait + remove, "azimut-uninstall", str(pid), *paths]
     if plan.method == "dmg":
         if os.name != "posix":

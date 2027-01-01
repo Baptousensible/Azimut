@@ -10,21 +10,33 @@ n'est jamais remplacé, et un échec de lanceur ne fait jamais échouer la mise 
 """
 from __future__ import annotations
 
+import errno
 import os
 import stat
+import subprocess
 import sys
 import tempfile
 import time
 from contextlib import suppress
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
 from azimut.core.logs import get_logger
+from azimut.core.system_tools import find_system_tool
 
 log = get_logger(__name__)
 
 #: Nom fixe du lien voisin qui suit l'AppImage installée (utilisable dans un lanceur).
 APPIMAGE_ALIAS_NAME = "Azimut.AppImage"
+#: Dossier personnel où ranger l'AppImage et son lien fixe.
+APPLICATIONS_DIR_NAME = "Applications"
+#: Nom du raccourci créé sur le Bureau.
+DESKTOP_ENTRY_NAME = "azimut.desktop"
+#: Ligne qui distingue un raccourci créé par Azimut d'un raccourci personnel.
+MANAGED_DESKTOP_MARKER = "X-Azimut-Managed=true"
+#: Icône copiée à côté de l'AppImage pour le raccourci créé par Azimut.
+MANAGED_ICON_NAME = ".azimut.png"
 MAX_DESKTOP_FILE_BYTES = 1024 * 1024
 _EXEC_SPECIAL = frozenset(" \t\n\"'\\><~|&;$*?#()`")
 _APPIMAGE_SUFFIX = "-linux-x86_64.AppImage"
@@ -592,3 +604,651 @@ def repair_stale_appimage_shortcuts(current_path: Path, stable_path: Path | None
         return stable_text
 
     return _rewrite_shortcuts(redirect, home=home)
+
+
+# ── Installation dans ~/Applications et lanceur du Bureau ────────────────────
+class AppImageSetupError(RuntimeError):
+    """Échec de l'installation de l'AppImage, avec un code stable pour l'interface."""
+
+    def __init__(self, message: str, *, code: str = "appimage_setup_failed") -> None:
+        super().__init__(message)
+        self.code = code
+
+
+@dataclass(frozen=True)
+class AppImageSetup:
+    """Résultat de l'installation d'une AppImage dans le dossier Applications."""
+
+    path: Path                              # fichier AppImage réel après installation
+    stable: Path                            # lien fixe (ou fichier) à inscrire dans les lanceurs
+    moved: bool                             # l'AppImage a changé de dossier
+    desktop_shortcut: Path | None           # lanceur du Bureau utilisé ou créé
+    created_shortcut: bool                  # un nouveau lanceur a été créé
+    updated_shortcuts: tuple[Path, ...] = ()  # raccourcis .desktop réécrits
+    desktop_error: str | None = None        # échec de création du lanceur, fichiers déjà rangés
+
+
+def default_applications_dir(home: Path | None = None) -> Path:
+    """Dossier personnel « Applications » du compte (créé à l'installation si besoin)."""
+    base = Path(home) if home is not None else Path.home()
+    return base / APPLICATIONS_DIR_NAME
+
+
+def desktop_dir(home: Path | None = None) -> Path:
+    """Dossier du Bureau déclaré par XDG, sinon ``~/Desktop``."""
+    base = Path(home) if home is not None else Path.home()
+    if home is not None:
+        config = base / ".config"
+    else:
+        xdg_config = os.environ.get("XDG_CONFIG_HOME", "")
+        config = Path(xdg_config) if os.path.isabs(xdg_config) else base / ".config"
+    configured = _configured_desktop_dir(base, config)
+    return configured if configured is not None else base / "Desktop"
+
+
+def current_appimage_file() -> Path | None:
+    """Fichier AppImage réel du processus courant, ou None hors AppImage."""
+    if os.name != "posix" or not _appimage_belongs_to_process():
+        return None
+    raw = os.environ.get("APPIMAGE", "").strip()
+    if not raw or not os.path.isabs(raw):
+        return None
+    return resolve_appimage_file(Path(raw))
+
+
+def _desktop_entry_text(path: Path) -> str | None:
+    """Texte d'un raccourci régulier du compte, ou None s'il est refusé ou illisible."""
+    info = _lstat(path)
+    if info is None or not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode):
+        return None
+    if hasattr(os, "getuid") and info.st_uid != os.getuid():
+        return None
+    if info.st_size > MAX_DESKTOP_FILE_BYTES:
+        return None
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+    if len(data) > MAX_DESKTOP_FILE_BYTES:
+        return None
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+
+
+def _desktop_entry_arguments(path: Path) -> list[str]:
+    """Jetons de Exec et TryExec d'un raccourci du compte, ou liste vide."""
+    text = _desktop_entry_text(path)
+    if text is None:
+        return []
+    arguments: list[str] = []
+    for raw in text.splitlines():
+        key, separator, value = raw.partition("=")
+        if not separator:
+            continue
+        if key == "Exec":
+            arguments.extend(argument for _start, _end, argument
+                             in _split_exec_arguments(value))
+        elif key == "TryExec":
+            candidate = value.strip()
+            if len(candidate) >= 2 and candidate[0] == '"' and candidate[-1] == '"':
+                candidate = candidate[1:-1]
+            if candidate:
+                arguments.append(candidate)
+    return arguments
+
+
+def _desktop_entry_has_marker(path: Path) -> bool:
+    text = _desktop_entry_text(path)
+    return text is not None and MANAGED_DESKTOP_MARKER in text.splitlines()
+
+
+def _desktop_entry_icon(path: Path) -> Path | None:
+    text = _desktop_entry_text(path)
+    if text is None:
+        return None
+    for raw in text.splitlines():
+        key, separator, value = raw.partition("=")
+        if separator and key == "Icon" and value.strip():
+            icon = Path(value.strip())
+            return icon if icon.is_absolute() else None
+    return None
+
+
+def _desktop_entry_is_azimut(path: Path) -> bool:
+    """Vrai si le raccourci lance une AppImage d'Azimut ou est un ancien azimut.desktop."""
+    if any(_looks_like_azimut_appimage(argument)
+           for argument in _desktop_entry_arguments(path)):
+        return True
+    if path.name.casefold() != DESKTOP_ENTRY_NAME:
+        return False
+    text = _desktop_entry_text(path)
+    if text is None:
+        return False
+    for raw in text.splitlines():
+        key, separator, value = raw.partition("=")
+        if separator and key == "Name" and value.strip() == "Azimut":
+            return True
+    return False
+
+
+def _looks_like_azimut_appimage(argument: str) -> bool:
+    """Vrai si le chemin d'un jeton Exec/TryExec désigne une AppImage d'Azimut."""
+    if not argument or not os.path.isabs(argument) or not _desktop_safe(argument):
+        return False
+    name = os.path.basename(os.path.normpath(argument))
+    if name == APPIMAGE_ALIAS_NAME or _is_versioned_appimage_name(name):
+        return True
+    lowered = name.lower()
+    return lowered.startswith("azimut") and lowered.endswith(".appimage")
+
+
+def _desktop_launchers(desktop: Path) -> list[Path]:
+    """Raccourcis ``.desktop`` du Bureau qui lancent une AppImage d'Azimut."""
+    try:
+        with os.scandir(desktop) as iterator:
+            entries = sorted(iterator, key=lambda entry: entry.name)
+    except OSError:
+        return []
+    launchers: list[Path] = []
+    for entry in entries:
+        if not entry.name.lower().endswith(".desktop"):
+            continue
+        path = desktop / entry.name
+        if _desktop_entry_is_azimut(path):
+            launchers.append(path)
+    return launchers
+
+
+def _shortcut_targets(shortcut: Path, stable: Path) -> bool:
+    """Vrai si le raccourci lance déjà le chemin stable demandé."""
+    stable_text = os.path.abspath(str(stable))
+    return any(_same_launcher_path(argument, stable_text)
+               for argument in _desktop_entry_arguments(shortcut))
+
+
+def redirect_appimage_shortcuts(stable_path: Path, *,
+                               home: Path | None = None) -> list[Path]:
+    """Redirige tout raccourci ``.desktop`` du compte qui lance une AppImage d'Azimut.
+
+    Les entrées du Bureau et du menu qui visaient une autre version ou un autre
+    emplacement sont réécrites vers ``stable_path``. Un raccourci qui ne concerne pas
+    une AppImage d'Azimut n'est jamais modifié.
+    """
+    if os.name != "posix":
+        return []
+    try:
+        stable = os.path.abspath(str(stable_path))
+    except (OSError, TypeError, ValueError):
+        return []
+
+    def redirect(argument: str) -> str | None:
+        if not argument or _same_launcher_path(argument, stable):
+            return None
+        if argument in ("Azimut", "azimut"):
+            return stable
+        if not os.path.isabs(argument):
+            return None
+        return stable if _looks_like_azimut_appimage(argument) else None
+
+    return _rewrite_shortcuts(redirect, home=home)
+
+
+def appimage_setup_needed(appimage_path: str | os.PathLike[str], *,
+                          home: Path | None = None) -> bool:
+    """Vrai si l'AppImage n'est pas dans ``~/Applications`` ou manque d'un lanceur Bureau."""
+    if os.name != "posix":
+        return False
+    try:
+        real = resolve_appimage_file(Path(appimage_path))
+    except (TypeError, ValueError):
+        return False
+    if real is None:
+        return False
+    try:
+        in_applications = (real.parent.resolve(strict=False)
+                           == default_applications_dir(home).resolve(strict=False))
+    except (OSError, RuntimeError):
+        in_applications = False
+    if not in_applications:
+        return True
+    stable = appimage_alias_for(real) or real
+    return not any(_shortcut_targets(shortcut, stable)
+                   for shortcut in _desktop_launchers(desktop_dir(home)))
+
+
+def _prepare_icon(icon_source: Path | None, applications: Path) -> Path | None:
+    """Copie l'icône de l'AppImage à côté d'elle pour le lanceur, ou None."""
+    if icon_source is None:
+        return None
+    try:
+        source = Path(icon_source)
+        info = os.lstat(source)
+        if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_DESKTOP_FILE_BYTES:
+            return None
+        data = source.read_bytes()
+    except OSError:
+        return None
+    destination = applications / MANAGED_ICON_NAME
+    descriptor = -1
+    temporary: Path | None = None
+    try:
+        descriptor, temp_name = tempfile.mkstemp(prefix=".azimut-icon-", suffix=".tmp",
+                                                 dir=applications)
+        temporary = Path(temp_name)
+        try:
+            with os.fdopen(descriptor, "wb") as handle:
+                descriptor = -1
+                handle.write(data)
+                handle.flush()
+                os.fsync(handle.fileno())
+        finally:
+            if descriptor >= 0:
+                os.close(descriptor)
+        os.chmod(temporary, 0o644)
+        os.replace(temporary, destination)
+        temporary = None
+        _fsync_dir(applications)
+        return destination
+    except OSError as exc:
+        log.debug("Icône AppImage non copiée : %s", exc)
+        return None
+    finally:
+        if temporary is not None:
+            with suppress(OSError):
+                temporary.unlink()
+
+
+def _new_desktop_shortcut_path(desktop: Path) -> Path | None:
+    """Nom libre pour un nouveau raccourci, sans jamais écraser un fichier existant."""
+    candidates = [desktop / DESKTOP_ENTRY_NAME, desktop / "azimut-lanceur.desktop"]
+    candidates.extend(desktop / f"azimut-lanceur-{index}.desktop"
+                      for index in range(2, 100))
+    for candidate in candidates:
+        if not os.path.lexists(candidate):
+            return candidate
+    return None
+
+
+def _create_desktop_shortcut(desktop: Path, stable: Path,
+                             icon: Path | None) -> Path:
+    """Écrit un nouveau raccourci du Bureau qui lance ``stable``."""
+    try:
+        desktop.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise AppImageSetupError(
+            f"Le dossier du Bureau « {desktop} » n'a pas pu être créé : {exc}",
+            code="desktop_failed") from exc
+    if not desktop.is_dir():
+        raise AppImageSetupError(
+            f"Le dossier du Bureau « {desktop} » est introuvable.", code="desktop_failed")
+    if not _desktop_safe(str(stable)):
+        raise AppImageSetupError(
+            "Le chemin de l'AppImage contient un caractère interdit dans un lanceur.",
+            code="desktop_failed")
+    path = _new_desktop_shortcut_path(desktop)
+    if path is None:
+        raise AppImageSetupError(
+            "Aucun nom de raccourci libre sur le Bureau.", code="desktop_failed")
+    exec_path = _quote_exec_argument(str(stable))
+    # TryExec est un chemin, pas une ligne de commande : ni guillemets forcés ni %%.
+    try_exec = str(stable)
+    icon_value = "azimut"
+    if icon is not None and _desktop_safe(str(icon)):
+        icon_value = str(icon)
+    content = (
+        "[Desktop Entry]\n"
+        "Type=Application\n"
+        "Version=1.0\n"
+        "Name=Azimut\n"
+        "GenericName=Utilitaires pour fichiers\n"
+        "Comment=Suite d'utilitaires pour fichiers photo, vidéo, audio et JSON\n"
+        f"Exec={exec_path} %U\n"
+        f"TryExec={try_exec}\n"
+        f"Icon={icon_value}\n"
+        "Terminal=false\n"
+        "Categories=Utility;Graphics;AudioVideo;\n"
+        "Keywords=photo;video;audio;convert;dedup;rename;tags;\n"
+        "StartupNotify=true\n"
+        "StartupWMClass=azimut\n"
+        f"{MANAGED_DESKTOP_MARKER}\n"
+    )
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        descriptor = os.open(path, flags, 0o755)
+    except OSError as exc:
+        raise AppImageSetupError(
+            f"Le raccourci « {path} » n'a pas pu être créé : {exc}",
+            code="desktop_failed") from exc
+    try:
+        with os.fdopen(descriptor, "wb") as handle:
+            descriptor = -1
+            handle.write(content.encode("utf-8"))
+            handle.flush()
+            os.fsync(handle.fileno())
+            with suppress(OSError):
+                os.fchmod(handle.fileno(), 0o755)
+    except OSError as exc:
+        with suppress(OSError):
+            path.unlink()
+        raise AppImageSetupError(
+            f"Le raccourci « {path} » n'a pas pu être écrit : {exc}",
+            code="desktop_failed") from exc
+    finally:
+        if descriptor >= 0:
+            os.close(descriptor)
+    _fsync_dir(desktop)
+    return path
+
+
+def _mark_desktop_trusted(path: Path) -> None:
+    """Autorise le lancement du raccourci sur GNOME quand gio et ses métadonnées existent.
+
+    Best effort : un bureau sans GVFS ou sans gio ignore simplement cette étape.
+    """
+    if os.name != "posix":
+        return
+    try:
+        gio = find_system_tool("gio")
+        if gio is None:
+            return
+        subprocess.run(
+            [gio, "set", "-t", "string", str(path), "metadata::trusted", "true"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            timeout=3, check=False)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        log.debug("Marquage du raccourci comme digne de confiance ignoré : %s", path)
+
+
+def managed_desktop_shortcuts(appimage_path: str | os.PathLike[str], *,
+                              home: Path | None = None) -> list[Path]:
+    """Raccourcis du Bureau créés par Azimut pour cette AppImage (marqueur interne)."""
+    if os.name != "posix":
+        return []
+    try:
+        real = resolve_appimage_file(Path(appimage_path))
+    except (TypeError, ValueError):
+        return []
+    if real is None:
+        return []
+    targets = [real]
+    alias = appimage_alias_for(real)
+    if alias is not None:
+        targets.append(alias)
+    target_texts = [os.path.abspath(str(target)) for target in targets]
+    shortcuts: list[Path] = []
+    for shortcut in _desktop_launchers(desktop_dir(home)):
+        if not _desktop_entry_has_marker(shortcut):
+            continue
+        arguments = _desktop_entry_arguments(shortcut)
+        if any(_same_launcher_path(argument, text)
+               for argument in arguments for text in target_texts):
+            shortcuts.append(shortcut)
+    return shortcuts
+
+
+def managed_desktop_icon(shortcut: Path,
+                         appimage_path: str | os.PathLike[str]) -> Path | None:
+    """Icône copiée par Azimut pour un raccourci géré, toujours un fichier régulier du compte."""
+    if os.name != "posix":
+        return None
+    icon = _desktop_entry_icon(shortcut)
+    if icon is None or icon.name != MANAGED_ICON_NAME:
+        return None
+    try:
+        real = resolve_appimage_file(Path(appimage_path))
+    except (TypeError, ValueError):
+        return None
+    if real is None:
+        return None
+    try:
+        if icon.parent.resolve(strict=False) != real.parent.resolve(strict=False):
+            return None
+        info = os.lstat(icon)
+    except (OSError, RuntimeError):
+        return None
+    if not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode):
+        return None
+    if hasattr(os, "getuid") and info.st_uid != os.getuid():
+        return None
+    return icon
+
+
+def _copy_and_remove_appimage(source: Path, destination: Path) -> None:
+    """Copie vérifiable d'une AppImage vers un autre système de fichiers, puis retire la source."""
+    descriptor = -1
+    temporary: Path | None = None
+    try:
+        info = os.stat(source)
+        mode = stat.S_IMODE(info.st_mode)
+        descriptor, temp_name = tempfile.mkstemp(prefix=f".{destination.name}.",
+                                                 suffix=".part", dir=destination.parent)
+        temporary = Path(temp_name)
+        os.fchmod(descriptor, mode)
+        source_descriptor = os.open(source, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        try:
+            with os.fdopen(source_descriptor, "rb") as reader:
+                source_descriptor = -1
+                with os.fdopen(descriptor, "wb") as writer:
+                    descriptor = -1
+                    while True:
+                        chunk = reader.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        writer.write(chunk)
+                    writer.flush()
+                    os.fsync(writer.fileno())
+        finally:
+            if source_descriptor >= 0:
+                os.close(source_descriptor)
+        if os.path.lexists(destination):
+            raise AppImageSetupError(
+                f"Un fichier du même nom existe déjà : {destination}",
+                code="destination_exists")
+        os.replace(temporary, destination)
+        temporary = None
+        _fsync_dir(destination.parent)
+        try:
+            source.unlink()
+        except OSError as exc:
+            with suppress(OSError):
+                destination.unlink()
+            _fsync_dir(destination.parent)
+            raise AppImageSetupError(
+                f"Le déplacement de « {source} » a échoué : {exc}",
+                code="move_failed") from exc
+        _fsync_dir(source.parent)
+    except AppImageSetupError:
+        raise
+    except OSError as exc:
+        raise AppImageSetupError(
+            f"La copie de « {source} » vers « {destination} » a échoué : {exc}",
+            code="move_failed") from exc
+    finally:
+        if descriptor >= 0:
+            os.close(descriptor)
+        if temporary is not None:
+            with suppress(OSError):
+                temporary.unlink()
+
+
+def _move_appimage_file(source: Path, destination: Path) -> None:
+    """Déplace l'AppImage sans écraser de fichier existant, même entre disques."""
+    if os.path.lexists(destination):
+        raise AppImageSetupError(
+            f"Un fichier du même nom existe déjà : {destination}",
+            code="destination_exists")
+    try:
+        # Un lien physique donne un déplacement atomique sans écrasement ; les systèmes
+        # de fichiers sans lien physique (FAT, exFAT…) passent par la copie vérifiée.
+        os.link(source, destination)
+    except FileExistsError as exc:
+        raise AppImageSetupError(
+            f"Un fichier du même nom existe déjà : {destination}",
+            code="destination_exists") from exc
+    except OSError as exc:
+        if exc.errno in (errno.EXDEV, errno.EPERM, errno.EACCES, errno.ENOTSUP,
+                         getattr(errno, "EOPNOTSUPP", errno.ENOTSUP)):
+            _copy_and_remove_appimage(source, destination)
+            return
+        raise AppImageSetupError(
+            f"Le déplacement de « {source} » vers « {destination} » a échoué : {exc}",
+            code="move_failed") from exc
+    try:
+        source.unlink()
+    except OSError as exc:
+        with suppress(OSError):
+            destination.unlink()
+        raise AppImageSetupError(
+            f"Le déplacement de « {source} » a échoué : {exc}",
+            code="move_failed") from exc
+    _fsync_dir(source.parent)
+    _fsync_dir(destination.parent)
+
+
+def _is_current_appimage(real: Path) -> bool:
+    if os.name != "posix" or not _appimage_belongs_to_process():
+        return False
+    raw = os.environ.get("APPIMAGE", "").strip()
+    if not raw or not os.path.isabs(raw):
+        return False
+    current = resolve_appimage_file(Path(raw))
+    if current is None:
+        try:
+            current = Path(raw).resolve(strict=False)
+        except (OSError, RuntimeError):
+            return False
+    try:
+        return current.resolve(strict=False) == real.resolve(strict=False)
+    except (OSError, RuntimeError):
+        return False
+
+
+def install_appimage(appimage_path: str | os.PathLike[str], *,
+                     home: Path | None = None,
+                     icon_source: Path | None = None) -> AppImageSetup:
+    """Range l'AppImage et son lien fixe dans ``~/Applications`` et prépare le Bureau.
+
+    Le fichier garde son nom versionné ; ``Azimut.AppImage`` devient un lien relatif vers
+    lui. Un raccourci Azimut déjà présent sur le Bureau est mis à jour au lieu d'en créer
+    un second. Les raccourcis du menu et du Bureau qui visaient l'ancien chemin suivent
+    aussi le déplacement. Ne remplace jamais un fichier ordinaire et ne lève que
+    ``AppImageSetupError``.
+    """
+    if os.name != "posix":
+        raise AppImageSetupError(
+            "L'installation de l'AppImage n'est possible que sous Linux.", code="unsupported")
+    try:
+        real = resolve_appimage_file(Path(appimage_path))
+    except (TypeError, ValueError):
+        real = None
+    if real is None:
+        raise AppImageSetupError(
+            "Le fichier AppImage est introuvable ou n'est pas un fichier régulier.",
+            code="source_invalid")
+    real = real.resolve()
+    if not os.access(real, os.X_OK):
+        raise AppImageSetupError("Le fichier AppImage n'est pas exécutable.",
+                                 code="source_invalid")
+    base_home = Path(home) if home is not None else Path.home()
+    applications = default_applications_dir(base_home)
+    try:
+        in_applications = (real.parent.resolve(strict=False)
+                           == applications.resolve(strict=False))
+    except (OSError, RuntimeError):
+        in_applications = False
+    old_alias = appimage_alias_for(real)
+    was_current = _is_current_appimage(real)
+    moved = False
+    if not in_applications:
+        try:
+            applications.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            raise AppImageSetupError(
+                f"Le dossier « {applications} » n'a pas pu être créé : {exc}",
+                code="applications_failed") from exc
+        if not applications.is_dir():
+            raise AppImageSetupError(
+                f"Le dossier « {applications} » est introuvable.", code="applications_failed")
+        new_path = applications / real.name
+        _move_appimage_file(real, new_path)
+        moved = True
+    else:
+        new_path = real
+
+    if new_path.name == APPIMAGE_ALIAS_NAME:
+        stable = new_path
+    else:
+        alias_candidate = new_path.parent / APPIMAGE_ALIAS_NAME
+        alias_old_target = real
+        try:
+            if alias_candidate.is_symlink():
+                target = alias_candidate.resolve(strict=False)
+                if (_is_versioned_appimage_name(target.name)
+                        and target.parent.resolve(strict=False)
+                        == new_path.parent.resolve(strict=False)):
+                    alias_old_target = target
+        except (OSError, RuntimeError, ValueError):
+            log.debug("Lien AppImage existant illisible : %s", alias_candidate, exc_info=True)
+        stable = ensure_appimage_alias(alias_old_target, new_path)
+
+    if moved and old_alias is not None and old_alias != stable:
+        try:
+            if old_alias.is_symlink() and link_points_to(old_alias, real):
+                old_alias.unlink()
+                _fsync_dir(old_alias.parent)
+        except OSError as exc:
+            log.warning("Ancien lien AppImage non retiré (%s) : %s", old_alias, exc)
+
+    if was_current:
+        # Le processus tourne encore depuis l'ancien chemin : les mises à jour et la
+        # désinstallation doivent viser la nouvelle copie installée.
+        os.environ["APPIMAGE"] = str(stable)
+
+    desktop = desktop_dir(home)
+    previous_launchers = [
+        entry for entry in _desktop_launchers(desktop)
+        if _shortcut_targets(entry, real)
+        or (old_alias is not None and _shortcut_targets(entry, old_alias))
+    ]
+    updated: list[Path] = []
+    try:
+        if moved:
+            updated.extend(rewrite_appimage_shortcuts(real, stable, home=home))
+            if old_alias is not None and old_alias != real:
+                updated.extend(rewrite_appimage_shortcuts(old_alias, stable, home=home))
+        updated.extend(redirect_appimage_shortcuts(stable, home=home))
+    except Exception:
+        log.warning("Raccourcis AppImage non mis à jour", exc_info=True)
+
+    unique_updated: list[Path] = []
+    seen: set[str] = set()
+    for entry in updated:
+        key = os.path.normpath(str(entry))
+        if key not in seen:
+            seen.add(key)
+            unique_updated.append(entry)
+
+    existing = _desktop_launchers(desktop)
+    if existing:
+        kept = [entry for entry in previous_launchers if entry in existing]
+        targeting = [entry for entry in existing if _shortcut_targets(entry, stable)]
+        shortcut = (kept or targeting or existing)[0]
+        created = False
+        _mark_desktop_trusted(shortcut)
+    else:
+        icon = _prepare_icon(icon_source, new_path.parent)
+        try:
+            shortcut = _create_desktop_shortcut(desktop, stable, icon)
+        except AppImageSetupError as exc:
+            log.warning("Raccourci du Bureau non créé : %s", exc)
+            return AppImageSetup(path=new_path, stable=stable, moved=moved,
+                                 desktop_shortcut=None, created_shortcut=False,
+                                 updated_shortcuts=tuple(unique_updated),
+                                 desktop_error=str(exc))
+        created = True
+        _mark_desktop_trusted(shortcut)
+    return AppImageSetup(path=new_path, stable=stable, moved=moved,
+                         desktop_shortcut=shortcut, created_shortcut=created,
+                         updated_shortcuts=tuple(unique_updated))

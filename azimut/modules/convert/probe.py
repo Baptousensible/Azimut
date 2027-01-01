@@ -134,16 +134,26 @@ def parse_media_probe(text: str) -> MediaProbe | None:
 
 # ── Analyse des canaux : repérer un son présent d'un seul côté ───────────────
 # Le son est rééchantillonné à 8 kHz et découpé en fenêtres de 0,25 s ; `astats` mesure le niveau RMS
-# de chaque voie. Un côté est considéré comme muet quand il est très bas (< -45 dBFS) et au moins 25 dB
-# sous l'autre voie : un simple déséquilibre de balance stéréo ne déclenche donc rien.
+# de chaque voie. Un côté est considéré comme absent quand il est très bas (< -35 dBFS) et au moins 20 dB
+# sous l'autre voie, celle-ci restant audible (≥ -45 dBFS) : un bruit de fond audible reste repéré, sans
+# déclencher sur un simple déséquilibre de balance stéréo.
 CHANNEL_SCAN_RATE = 8000
 CHANNEL_SCAN_FRAME_SAMPLES = 2000
 CHANNEL_SCAN_FRAME_SECONDS = 0.25
-ONE_SIDED_QUIET_DB = -45.0
-ONE_SIDED_GAP_DB = 25.0
-#: Durée minimale d'un passage sur un côté pour être recentré : de brefs déséquilibres dans un vrai stéréo
-#: (instrument isolé, réplique pannée) restent donc intacts.
-ONE_SIDED_MIN_SECONDS = 2.0
+ONE_SIDED_QUIET_DB = -35.0
+ONE_SIDED_AUDIBLE_DB = -45.0
+ONE_SIDED_GAP_DB = 20.0
+#: Seuils de durée d'un passage sur un côté : le seuil vaut la moitié de la durée audible (hors silences),
+#: borné entre 10 s et 20 s, et jamais plus que cette durée audible (un fichier de moins de 10 s audibles
+#: doit donc être unilatéral sur toute sa durée). De brefs déséquilibres dans un vrai stéréo restent sans effet.
+ONE_SIDED_MIN_SECONDS = 10.0
+ONE_SIDED_MAX_SECONDS = 20.0
+#: Part minimale de la durée audible couverte par les passages retenus : un long fichier réellement
+#: stéréo avec une seule scène ou un seul instrument panné d'un côté ne passe pas en mono.
+ONE_SIDED_MIN_SHARE = 0.5
+#: Un passage d'au moins 2 minutes est retenu même s'il est minoritaire : une vieille cassette peut
+#: alterner de longues séquences d'un seul côté et des séquences stéréo (films différents).
+ONE_SIDED_LONG_PASSAGE_SECONDS = 120.0
 #: Silence maximal à l'intérieur d'un passage : au-delà, deux fragments courts séparés par une longue pause
 #: ne se cumulent pas pour atteindre la durée minimale.
 ONE_SIDED_MAX_GAP_SECONDS = 0.75
@@ -156,12 +166,29 @@ _CHANNEL_PTS_RE = re.compile(r"pts_time:([^\s]+)")
 _CHANNEL_LEVEL_RE = re.compile(r"^lavfi\.astats\.(\d+)\.RMS_level=(.*)$")
 
 
+def one_sided_threshold(duration: float) -> float:
+    """Durée minimale d'un passage sur un côté pour une durée audible donnée.
+
+    Moitié de la durée audible, bornée entre 10 s et 20 s, et jamais plus que cette durée audible
+    (un fichier de moins de 10 s audibles doit donc être unilatéral sur toute sa durée). Une durée
+    inconnue ou nulle retombe sur 10 s.
+    """
+    if not math.isfinite(duration) or duration <= 0:
+        return ONE_SIDED_MIN_SECONDS
+    return min(ONE_SIDED_MAX_SECONDS, max(ONE_SIDED_MIN_SECONDS, duration / 2.0), duration)
+
+
 @dataclass(frozen=True)
 class ChannelAnalysis:
-    """Résultat de l'analyse des deux voies : passages retenus (≥ 2 s sur un côté) et leur durée cumulée."""
+    """Résultat de l'analyse des deux voies : passages retenus, durée cumulée et poids du downmix.
+
+    `downmix_weights` donne les coefficients (gauche, droite) du passage en mono, calculés selon la part
+    d'énergie réellement portée par chaque voie : une voie active garde ainsi son niveau d'origine.
+    """
     intervals: tuple[tuple[float, float], ...] = ()
     one_sided_seconds: float = 0.0
     duration: float = 0.0
+    downmix_weights: tuple[float, float] = (0.5, 0.5)
 
     @property
     def has_issue(self) -> bool:
@@ -191,14 +218,26 @@ class ChannelLevelMeter:
         self._frames = 0
         self._channels: set[int] = set()
         self._duration = 0.0
-        self._active_seconds = 0.0
-        self._intervals: list[tuple[float, float]] = []
+        self._audible_seconds = 0.0
+        self._energy = [0.0, 0.0]
+        self._candidates: list[tuple[float, float, float]] = []
         self._open_start: float | None = None
         self._open_end: float | None = None
         self._open_active = 0.0
 
         self._closed = False
         self._result: ChannelAnalysis | None = None
+
+    @staticmethod
+    def _power(db: float) -> float:
+        return 10.0 ** (max(db, -120.0) / 10.0)
+
+    def _downmix_weights(self) -> tuple[float, float]:
+        total = self._energy[0] + self._energy[1]
+        if not math.isfinite(total) or total <= 0:
+            return 0.5, 0.5
+        left = max(0.0, min(1.0, round(self._energy[0] / total, 4)))
+        return left, round(1.0 - left, 4)
 
     @staticmethod
     def _parse_db(raw: str) -> float | None:
@@ -252,10 +291,8 @@ class ChannelLevelMeter:
 
     def _close_open(self) -> None:
         if (self._open_start is not None and self._open_end is not None
-                and self._open_end > self._open_start
-                and self._open_active >= ONE_SIDED_MIN_SECONDS):
-            self._intervals.append((self._open_start, self._open_end))
-            self._active_seconds += self._open_active
+                and self._open_end > self._open_start):
+            self._candidates.append((self._open_start, self._open_end, self._open_active))
         self._open_start = self._open_end = None
         self._open_active = 0.0
 
@@ -280,9 +317,13 @@ class ChannelLevelMeter:
         end = start + CHANNEL_SCAN_FRAME_SECONDS
         self._frames += 1
         self._duration = max(self._duration, end)
+        self._energy[0] += self._power(left)
+        self._energy[1] += self._power(right)
         loud = max(left, right)
         quiet = min(left, right)
-        one_sided = (quiet <= ONE_SIDED_QUIET_DB and loud >= ONE_SIDED_QUIET_DB
+        if loud >= ONE_SIDED_AUDIBLE_DB:
+            self._audible_seconds += CHANNEL_SCAN_FRAME_SECONDS
+        one_sided = (quiet <= ONE_SIDED_QUIET_DB and loud >= ONE_SIDED_AUDIBLE_DB
                      and loud - quiet >= ONE_SIDED_GAP_DB)
         if one_sided:
             if (self._open_start is not None and self._open_end is not None
@@ -309,8 +350,17 @@ class ChannelLevelMeter:
         if self._frames == 0 or self._channels != {1, 2}:
             self._result = None
         else:
-            self._result = ChannelAnalysis(tuple(self._intervals), round(self._active_seconds, 3),
-                                           round(self._duration, 3))
+            scope = self._audible_seconds if self._audible_seconds > 0 else self._duration
+            threshold = one_sided_threshold(scope)
+            kept = [item for item in self._candidates if item[2] >= threshold]
+            total = sum(item[2] for item in kept)
+            long_passage = any(item[2] >= ONE_SIDED_LONG_PASSAGE_SECONDS for item in kept)
+            if total > 0 and not long_passage and total < scope * ONE_SIDED_MIN_SHARE:
+                kept = []
+                total = 0.0
+            self._result = ChannelAnalysis(tuple((start, end) for start, end, _active in kept),
+                                           round(total, 3), round(self._duration, 3),
+                                           self._downmix_weights())
         return self._result
 
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 import ctypes
 import errno
 import hashlib
+import lzma
 import os
 import plistlib
 import shutil
@@ -37,6 +38,18 @@ log = get_logger(__name__)
 MAX_EXTRACTED_BYTES = 4 * 1024 ** 3
 MAX_ARCHIVE_MEMBERS = 100_000
 
+#: Étape d'installation en cours, octets traités et total connu (0 si inconnu).
+ProgressCallback = Callable[[str, int, int], None]
+
+
+def _report_progress(progress: ProgressCallback | None, stage: str, done: int,
+                     total: int) -> None:
+    """Annonce l'avancement sans jamais faire échouer l'installation."""
+    if progress is None:
+        return
+    with suppress(Exception):
+        progress(stage, max(0, int(done)), max(0, int(total)))
+
 
 class UpdateApplyError(UpdateError):
     """Une mise à jour vérifiée n'a pas pu être appliquée proprement."""
@@ -57,20 +70,50 @@ def _fsync_dir(path: Path) -> None:
 
 
 def _fsync_extracted(output) -> None:
-    """Synchronise un fichier extrait ; sous Linux, un seul ``os.sync()`` suffit."""
+    """Synchronise un fichier extrait ; sous Linux, ``syncfs`` global suivra l'extraction."""
     if sys.platform.startswith("linux"):
         return
     output.flush()
     os.fsync(output.fileno())
 
 
-def _sync_extracted_tree() -> None:
-    """Synchronise une fois les fichiers extraits sous Linux (pas un fsync par fichier)."""
-    if sys.platform.startswith("linux"):
+def _sync_filesystem(path: Path) -> None:
+    """Synchronise le système de fichiers qui contient ``path`` sous Linux.
+
+    ``syncfs`` attend l'écriture du seul disque concerné, au lieu de ``os.sync()`` qui
+    attend tous les disques de la machine et peut bloquer longtemps sur un PC occupé.
+    Sans ``syncfs`` disponible, on revient à ``os.sync()``.
+    """
+    fixed = False
+    try:
+        libc = ctypes.CDLL(None, use_errno=True)
+        syncfs = libc.syncfs
+        syncfs.argtypes = [ctypes.c_int]
+        syncfs.restype = ctypes.c_int
+        fd = os.open(path, os.O_RDONLY)
+        try:
+            while True:
+                result = syncfs(fd)
+                if result == 0:
+                    fixed = True
+                    break
+                if ctypes.get_errno() != errno.EINTR:
+                    break
+        finally:
+            os.close(fd)
+    except (OSError, AttributeError):
+        fixed = False
+    if not fixed:
         sync = getattr(os, "sync", None)
         if sync is not None:
             with suppress(OSError):
                 sync()
+
+
+def _sync_extracted_tree(root: Path) -> None:
+    """Synchronise une fois les fichiers extraits sous Linux (pas un fsync par fichier)."""
+    if sys.platform.startswith("linux"):
+        _sync_filesystem(root)
 
 
 def _is_regular(path: Path) -> bool:
@@ -150,7 +193,8 @@ def recover_interrupted_replace(target: Path) -> None:
 
 
 def _copy_file_verified(source: Path, destination: Path, *, expected_size: int,
-                        expected_sha256: str) -> None:
+                        expected_sha256: str,
+                        progress: ProgressCallback | None = None) -> None:
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     try:
         source_fd = os.open(source, flags)
@@ -189,6 +233,7 @@ def _copy_file_verified(source: Path, destination: Path, *, expected_size: int,
                             code="apply_source_invalid")
                     digest.update(chunk)
                     writer.write(chunk)
+                    _report_progress(progress, "copy", total, expected_size)
                 writer.flush()
                 os.fsync(writer.fileno())
         if total != expected_size or digest.hexdigest() != expected_sha256:
@@ -264,7 +309,8 @@ def _exchange_paths(first: Path, second: Path) -> bool:
 
 def replace_file_transactionally(source: Path, target: Path, *, expected_size: int,
                                  expected_sha256: str, mode: int | None = None,
-                                 new_name: str | None = None) -> Path:
+                                 new_name: str | None = None,
+                                 progress: ProgressCallback | None = None) -> Path:
     """Remplace un fichier (AppImage) avec copie voisine, sauvegarde et rollback.
 
     Si ``new_name`` est fourni et diffère du nom courant, le nouveau fichier est installé
@@ -281,7 +327,14 @@ def replace_file_transactionally(source: Path, target: Path, *, expected_size: i
                                code="apply_source_invalid")
     destination = target if new_name is None else target.parent / new_name
     renaming = destination != target
-    if not verify_file(source, expected_size, expected_sha256):
+    # La copie voisine recalcule elle-même la taille et l'empreinte du paquet pendant
+    # qu'elle l'écrit : inutile de relire tout le fichier une fois de plus avant.
+    try:
+        source_info = os.lstat(source)
+    except OSError as exc:
+        raise UpdateApplyError("Le paquet de mise à jour est illisible.",
+                               code="apply_source_invalid") from exc
+    if not stat.S_ISREG(source_info.st_mode) or source_info.st_size != expected_size:
         raise UpdateApplyError("Le paquet de mise à jour est invalide.",
                                code="apply_source_invalid")
     recover_interrupted_replace(target)
@@ -325,7 +378,7 @@ def replace_file_transactionally(source: Path, target: Path, *, expected_size: i
                 os.fchmod(fd, 0o600)
         os.close(fd)
         _copy_file_verified(source, staged, expected_size=expected_size,
-                            expected_sha256=expected_sha256)
+                            expected_sha256=expected_sha256, progress=progress)
         with suppress(OSError):
             os.chmod(staged, mode)
         if not renaming:
@@ -339,7 +392,10 @@ def replace_file_transactionally(source: Path, target: Path, *, expected_size: i
                     backup.unlink()
                 raise UpdateApplyError("Le nouveau fichier ne peut pas être installé.",
                                        code="apply_replace_failed") from exc
-            if not verify_file(target, expected_size, expected_sha256):
+            if not verify_file(
+                    target, expected_size, expected_sha256,
+                    progress=lambda done, total: _report_progress(
+                        progress, "verify_installed", done, total)):
                 _restore_backup(backup, target)
                 raise UpdateApplyError("Le fichier installé ne correspond pas au paquet vérifié.",
                                        code="apply_verify_failed")
@@ -358,7 +414,10 @@ def replace_file_transactionally(source: Path, target: Path, *, expected_size: i
                 raise UpdateApplyError("Le nouveau fichier ne peut pas être installé.",
                                        code="apply_replace_failed") from exc
             installed = True
-            if not verify_file(destination, expected_size, expected_sha256):
+            if not verify_file(
+                    destination, expected_size, expected_sha256,
+                    progress=lambda done, total: _report_progress(
+                        progress, "verify_installed", done, total)):
                 raise UpdateApplyError("Le fichier installé ne correspond pas au paquet vérifié.",
                                        code="apply_verify_failed")
             # Le nouveau fichier est vérifié : retire l'ancien nom pour terminer le
@@ -513,7 +572,8 @@ def swap_directory_transactionally(staged_dir: Path, target_dir: Path, *,
 
 
 def apply_appimage_update(downloaded: Path, target_path: Path, *, expected_size: int,
-                          expected_sha256: str, new_name: str | None = None) -> Path:
+                          expected_sha256: str, new_name: str | None = None,
+                          progress: ProgressCallback | None = None) -> Path:
     """Remplace l'AppImage courante par le paquet vérifié.
 
     Quand ``new_name`` est fourni (nom du paquet publié, avec la nouvelle version), le
@@ -525,7 +585,7 @@ def apply_appimage_update(downloaded: Path, target_path: Path, *, expected_size:
     previous = Path(os.path.abspath(target_path)).resolve()
     destination = replace_file_transactionally(
         downloaded, target_path, expected_size=expected_size,
-        expected_sha256=expected_sha256, new_name=new_name)
+        expected_sha256=expected_sha256, new_name=new_name, progress=progress)
     try:
         stable = ensure_appimage_alias(previous, destination)
         rewrite_appimage_shortcuts(previous, stable)
@@ -663,7 +723,7 @@ def apply_zip_update(downloaded: Path, target_executable: Path, install_root: Pa
                                code="apply_target_not_writable") from exc
     try:
         safe_extract_zip(archive, staging)
-        _sync_extracted_tree()
+        _sync_extracted_tree(staging)
         entries = list(staging.iterdir())
         candidates: list[Path] = []
         if len(entries) == 1 and _is_directory(entries[0]):
@@ -732,68 +792,159 @@ def _link_target(root: Path, base: Path, linkname: object, *, from_root: bool) -
     return target
 
 
-def safe_extract_tar(archive: Path, destination: Path) -> None:
+class _HashingReader:
+    """Flux de lecture qui calcule le SHA-256 de l'archive en une seule passe.
+
+    L'extraction lit l'archive à travers ce flux : l'empreinte et la taille sont donc
+    vérifiées pendant l'extraction, sans relire tout le fichier une seconde fois. Le
+    flux ne gère que la lecture séquentielle, ce qui suffit au mode « flux » de tarfile.
+    """
+
+    def __init__(self, handle, *, size: int,
+                 progress: ProgressCallback | None = None) -> None:
+        self._handle = handle
+        self._digest = hashlib.sha256()
+        self._done = 0
+        self._size = max(0, int(size))
+        self._progress = progress
+        self._last_report = -1
+
+    def read(self, size: int = -1) -> bytes:
+        data = self._handle.read(size)
+        if data:
+            self._digest.update(data)
+            self._done += len(data)
+            if self._progress is not None:
+                step = max(1, self._size // 100)
+                if (self._last_report < 0 or self._done == self._size
+                        or self._done - self._last_report >= step):
+                    self._last_report = self._done
+                    _report_progress(self._progress, "extract", self._done, self._size)
+        return data
+
+    def tell(self) -> int:
+        return self._done
+
+    def readable(self) -> bool:
+        return True
+
+    def close(self) -> None:
+        """Le fichier sous-jacent est fermé par son propriétaire, pas par tarfile."""
+
+    @property
+    def digest(self) -> str:
+        return self._digest.hexdigest()
+
+    @property
+    def done(self) -> int:
+        return self._done
+
+
+def _drain_reader(reader: _HashingReader) -> None:
+    """Lit jusqu'à la fin de l'archive pour terminer le calcul d'empreinte."""
+    with suppress(OSError):
+        while reader.read(1024 * 1024):
+            pass
+
+
+def safe_extract_tar(archive: Path, destination: Path, *,
+                     progress: ProgressCallback | None = None,
+                     expected_size: int | None = None,
+                     expected_sha256: str | None = None) -> None:
     """Extrait un TAR en refusant traversées, périphériques et liens sortants.
 
     Les liens symboliques et physiques internes à l'archive (produits par ``cp -a`` lors
     de l'empaquetage) sont acceptés uniquement s'ils restent dans le dossier cible. Ils
     sont créés après les fichiers pour qu'aucune écriture ne traverse un lien.
+
+    Quand ``expected_size`` ou ``expected_sha256`` est fourni, l'archive est lue à
+    travers un flux qui calcule son empreinte pendant l'extraction : une archive modifiée
+    est refusée avant toute installation, sans avoir à la relire entièrement.
     """
+    archive = Path(archive)
     destination = Path(destination)
     destination.mkdir(parents=True, exist_ok=True)
     root = destination.resolve()
+    verify = expected_size is not None or expected_sha256 is not None
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    try:
+        fd = os.open(archive, flags)
+    except OSError as exc:
+        raise UpdateApplyError("Le paquet de mise à jour est illisible.",
+                               code="apply_source_invalid") from exc
+    raw = os.fdopen(fd, "rb")
     total_size = 0
     members = 0
     seen: set[str] = set()                # chemins repliés en casse (Windows/macOS) : doublon détecté
     links: list[tuple[Path, str, bool]] = []
     created_symlinks: list[Path] = []
     try:
-        with tarfile.open(archive, "r:*") as tar:
-            for member in tar:
-                members += 1
-                if members > MAX_ARCHIVE_MEMBERS:
-                    raise UpdateApplyError("Archive de mise à jour trop volumineuse.",
-                                           code="apply_archive_invalid")
-                if member.isdev() or member.isfifo() or member.isblk() or member.ischr():
-                    raise UpdateApplyError("Archive de mise à jour avec entrée interdite.",
-                                           code="apply_archive_invalid")
-                target = _member_target(root, member.name)
-                target_key = str(target).casefold()
-                if target_key in seen:
-                    raise UpdateApplyError("Entrée d'archive en double.",
-                                           code="apply_archive_invalid")
-                seen.add(target_key)
-                if member.issym():
-                    _link_target(root, target.parent, member.linkname, from_root=False)
-                    links.append((target, member.linkname, True))
-                    continue
-                if member.islnk():
-                    _link_target(root, root, member.linkname, from_root=True)
-                    links.append((target, member.linkname, False))
-                    continue
-                if member.isdir():
-                    target.mkdir(parents=True, exist_ok=True)
-                    continue
-                if not member.isfile():
-                    raise UpdateApplyError("Entrée d'archive de mise à jour non prise en charge.",
-                                           code="apply_archive_invalid")
-                if member.size < 0:
-                    raise UpdateApplyError("Taille d'entrée d'archive invalide.",
-                                           code="apply_archive_invalid")
-                total_size += member.size
-                if total_size > MAX_EXTRACTED_BYTES:
-                    raise UpdateApplyError("Archive de mise à jour trop volumineuse.",
-                                           code="apply_archive_invalid")
-                target.parent.mkdir(parents=True, exist_ok=True)
-                source = tar.extractfile(member)
-                if source is None:
-                    raise UpdateApplyError("Entrée d'archive illisible.",
-                                           code="apply_archive_invalid")
-                with source, open(target, "wb") as output:
-                    shutil.copyfileobj(source, output, length=1024 * 1024)
-                    _fsync_extracted(output)
-                with suppress(OSError):
-                    os.chmod(target, member.mode & 0o777)
+        info = os.fstat(raw.fileno())
+        if not stat.S_ISREG(info.st_mode):
+            raise UpdateApplyError("Le paquet de mise à jour n'est pas un fichier régulier.",
+                                   code="apply_source_invalid")
+        size = info.st_size
+        reader = _HashingReader(raw, size=size, progress=progress)
+        try:
+            with tarfile.open(fileobj=reader, mode="r|*") as tar:
+                for member in tar:
+                    members += 1
+                    if members > MAX_ARCHIVE_MEMBERS:
+                        raise UpdateApplyError("Archive de mise à jour trop volumineuse.",
+                                               code="apply_archive_invalid")
+                    if member.isdev() or member.isfifo() or member.isblk() or member.ischr():
+                        raise UpdateApplyError("Archive de mise à jour avec entrée interdite.",
+                                               code="apply_archive_invalid")
+                    target = _member_target(root, member.name)
+                    target_key = str(target).casefold()
+                    if target_key in seen:
+                        raise UpdateApplyError("Entrée d'archive en double.",
+                                               code="apply_archive_invalid")
+                    seen.add(target_key)
+                    if member.issym():
+                        _link_target(root, target.parent, member.linkname, from_root=False)
+                        links.append((target, member.linkname, True))
+                        continue
+                    if member.islnk():
+                        _link_target(root, root, member.linkname, from_root=True)
+                        links.append((target, member.linkname, False))
+                        continue
+                    if member.isdir():
+                        target.mkdir(parents=True, exist_ok=True)
+                        continue
+                    if not member.isfile():
+                        raise UpdateApplyError("Entrée d'archive de mise à jour non prise en charge.",
+                                               code="apply_archive_invalid")
+                    if member.size < 0:
+                        raise UpdateApplyError("Taille d'entrée d'archive invalide.",
+                                               code="apply_archive_invalid")
+                    total_size += member.size
+                    if total_size > MAX_EXTRACTED_BYTES:
+                        raise UpdateApplyError("Archive de mise à jour trop volumineuse.",
+                                               code="apply_archive_invalid")
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    source = tar.extractfile(member)
+                    if source is None:
+                        raise UpdateApplyError("Entrée d'archive illisible.",
+                                               code="apply_archive_invalid")
+                    with source, open(target, "wb") as output:
+                        shutil.copyfileobj(source, output, length=1024 * 1024)
+                        _fsync_extracted(output)
+                    with suppress(OSError):
+                        os.chmod(target, member.mode & 0o777)
+        except (tarfile.TarError, OSError, EOFError, zlib.error, lzma.LZMAError) as exc:
+            _drain_reader(reader)
+            if verify and not _archive_matches(reader, size, expected_size, expected_sha256):
+                raise UpdateApplyError("Le paquet de mise à jour est invalide ou a changé.",
+                                       code="apply_source_invalid") from exc
+            raise UpdateApplyError("Archive de mise à jour illisible ou corrompue.",
+                                   code="apply_archive_invalid") from exc
+        # Le mode flux de tarfile peut s'arrêter avant la fin du fichier compressé :
+        # on lit le reste pour que l'empreinte couvre l'archive entière.
+        _drain_reader(reader)
+        if verify and not _archive_matches(reader, size, expected_size, expected_sha256):
+            raise UpdateApplyError("Le paquet de mise à jour est invalide ou a changé.",
+                                   code="apply_source_invalid")
         for target, linkname, is_symlink in links:
             if os.path.lexists(target):
                 raise UpdateApplyError("Entrée d'archive en double.",
@@ -831,9 +982,6 @@ def safe_extract_tar(archive: Path, destination: Path) -> None:
             if not os.path.lexists(link):
                 continue
             if not _within_root(root, link):
-                for created in created_symlinks:
-                    with suppress(OSError):
-                        created.unlink()
                 raise UpdateApplyError("Lien d'archive hors du dossier cible.",
                                        code="apply_archive_invalid")
     except UpdateApplyError:
@@ -841,12 +989,26 @@ def safe_extract_tar(archive: Path, destination: Path) -> None:
             with suppress(OSError):
                 created.unlink()
         raise
-    except (tarfile.TarError, OSError, EOFError) as exc:
+    except (tarfile.TarError, OSError, EOFError, zlib.error, lzma.LZMAError) as exc:
         for created in created_symlinks:
             with suppress(OSError):
                 created.unlink()
         raise UpdateApplyError("Archive de mise à jour illisible ou corrompue.",
                                code="apply_archive_invalid") from exc
+    finally:
+        raw.close()
+
+
+def _archive_matches(reader: _HashingReader, size: int, expected_size: int | None,
+                     expected_sha256: str | None) -> bool:
+    """Vrai si tous les octets lus par le flux correspondent à la taille et à l'empreinte."""
+    if expected_size is not None and (size != expected_size or reader.done != expected_size):
+        return False
+    if reader.done != size:
+        return False
+    if expected_sha256 is not None and reader.digest != expected_sha256.lower():
+        return False
+    return True
 
 
 def _check_executable_version(executable: Path, expected_version: str) -> None:
@@ -874,12 +1036,18 @@ def _version_matches(executable: Path, expected_version: str) -> bool:
 
 def apply_tar_update(downloaded: Path, target_executable: Path, install_root: Path, *,
                      expected_size: int, expected_sha256: str,
-                     expected_version: str) -> Path:
+                     expected_version: str,
+                     progress: ProgressCallback | None = None) -> Path:
     """Extrait et installe une archive portable Linux, puis retourne le nouvel exécutable."""
     archive = Path(downloaded)
     install_root = Path(install_root).resolve()
     target_executable = Path(target_executable).resolve()
-    if not verify_file(archive, expected_size, expected_sha256):
+    try:
+        archive_info = os.lstat(archive)
+    except OSError as exc:
+        raise UpdateApplyError("Le paquet de mise à jour est illisible.",
+                               code="apply_source_invalid") from exc
+    if not stat.S_ISREG(archive_info.st_mode) or archive_info.st_size != expected_size:
         raise UpdateApplyError("Le paquet de mise à jour est invalide.",
                                code="apply_source_invalid")
     try:
@@ -899,8 +1067,10 @@ def apply_tar_update(downloaded: Path, target_executable: Path, install_root: Pa
         raise UpdateApplyError("Le dossier d'installation n'est pas accessible en écriture.",
                                code="apply_target_not_writable") from exc
     try:
-        safe_extract_tar(archive, staging)
-        _sync_extracted_tree()
+        safe_extract_tar(archive, staging, progress=progress,
+                         expected_size=expected_size, expected_sha256=expected_sha256)
+        _report_progress(progress, "sync", 0, 0)
+        _sync_extracted_tree(staging)
         entries = list(staging.iterdir())
         if len(entries) != 1 or not _is_directory(entries[0]):
             raise UpdateApplyError("L'archive de mise à jour n'a pas la forme attendue.",
@@ -921,12 +1091,31 @@ def apply_tar_update(downloaded: Path, target_executable: Path, install_root: Pa
             raise UpdateApplyError("L'archive ne contient pas l'exécutable attendu.",
                                    code="apply_archive_invalid")
         _check_install_root_replaceable(install_root, candidate_root)
+        _report_progress(progress, "check", 0, 0)
         _check_executable_version(new_executable, expected_version)
-        swap_directory_transactionally(
-            candidate_root, install_root,
-            verify=lambda root: (_is_regular(root / relative)
-                                 and os.access(root / relative, os.X_OK)
-                                 and _version_matches(root / relative, expected_version)))
+        try:
+            staged_info = os.stat(new_executable)
+        except OSError as exc:
+            raise UpdateApplyError("L'archive ne contient pas l'exécutable attendu.",
+                                   code="apply_archive_invalid") from exc
+        # Le dossier extrait est ensuite déplacé tel quel (échange atomique) : contrôler
+        # l'inode et la taille installés prouve que le fichier vérifié est bien celui qui
+        # est en place, sans relancer une seconde fois le nouvel exécutable.
+        def _verify_installed(root: Path) -> bool:
+            installed = root / relative
+            if not _is_regular(installed) or not os.access(installed, os.X_OK):
+                return False
+            try:
+                info = os.stat(installed)
+            except OSError:
+                return False
+            if info.st_size != staged_info.st_size or info.st_dev != staged_info.st_dev:
+                return False
+            return not staged_info.st_ino or info.st_ino == staged_info.st_ino
+
+        _report_progress(progress, "install", 0, 0)
+        swap_directory_transactionally(candidate_root, install_root,
+                                        verify=_verify_installed)
         return install_root / relative
     finally:
         shutil.rmtree(staging, ignore_errors=True)

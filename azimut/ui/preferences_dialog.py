@@ -13,7 +13,6 @@ from PySide6.QtWidgets import (
     QApplication,
     QDialog,
     QFrame,
-    QGridLayout,
     QHBoxLayout,
     QLabel,
     QMessageBox,
@@ -156,33 +155,32 @@ class PreferencesPage(QWidget):
         # ── Apparence ────────────────────────────────────────────────────────
         appearance_page, appearance_layout = self._section_page()
         card = Card(self.tr("Apparence"))
-        appearance = QGridLayout()
-        appearance.setHorizontalSpacing(14)
-        appearance.setVerticalSpacing(8)
+        appearance = QVBoxLayout()
+        appearance.setSpacing(8)
+
+        def add_choice(label_text: str, control: QWidget) -> None:
+            """Ajoute un sélecteur : libellé au-dessus, boutons en dessous, même bord gauche."""
+            label = QLabel(label_text)
+            label.setBuddy(control)
+            control.setAccessibleName(label_text)
+            appearance.addWidget(label)
+            appearance.addWidget(control)
+
         self.theme_combo = SegmentedControl()
         self.theme_combo.addItem(self.tr("Système"), "system")
         self.theme_combo.addItem(self.tr("Sombre"), "dark")
         self.theme_combo.addItem(self.tr("Clair"), "light")
         self.theme_combo.setCurrentIndex(max(0, self.theme_combo.findData(self._theme.appearance())))
-        self.zoom_combo = NoWheelComboBox()
-        for z in ZOOM_CHOICES:
-            self.zoom_combo.addItem(f"{round(z * 100)} %", z)
-        current = self._theme.zoom()
-        self.zoom_combo.setCurrentIndex(
-            min(range(len(ZOOM_CHOICES)), key=lambda i: abs(ZOOM_CHOICES[i] - current)))
-        appearance.addWidget(QLabel(self.tr("Thème")), 0, 0)
-        appearance.addWidget(self.theme_combo, 0, 1)
+        add_choice(self.tr("Thème"), self.theme_combo)
+
         self.kit_combo = SegmentedControl(fit_width=True)
         for kit in KITS:
             self.kit_combo.addItem(kit_display_name(kit), kit)
         self.kit_combo.setCurrentIndex(max(0, self.kit_combo.findData(self._theme.kit())))
         self.kit_combo.setToolTip(self.tr(
             "Kit de couleurs de l'interface. Le mode clair ou sombre reste réglé par « Thème »."))
-        kit_label = QLabel(self.tr("Kit de couleurs"))
-        kit_label.setBuddy(self.kit_combo)
-        self.kit_combo.setAccessibleName(kit_label.text())
-        appearance.addWidget(kit_label, 1, 0, 1, 3)
-        appearance.addWidget(self.kit_combo, 2, 0, 1, 3)
+        add_choice(self.tr("Kit de couleurs"), self.kit_combo)
+
         self.style_combo = SegmentedControl(fit_width=True)
         for style in STYLES:
             self.style_combo.addItem(style_display_name(style), style)
@@ -190,14 +188,17 @@ class PreferencesPage(QWidget):
         self.style_combo.setToolTip(self.tr(
             "Style de l'interface : Basic garde les surfaces actuelles ; Neumorphism sculpte les "
             "contrôles dans des reliefs doux, à ombres claires et sombres."))
-        style_label = QLabel(self.tr("Style"))
-        style_label.setBuddy(self.style_combo)
-        self.style_combo.setAccessibleName(style_label.text())
-        appearance.addWidget(style_label, 3, 0, 1, 3)
-        appearance.addWidget(self.style_combo, 4, 0, 1, 3)
-        appearance.addWidget(QLabel(self.tr("Taille du texte")), 5, 0)
-        appearance.addWidget(self.zoom_combo, 5, 1, Qt.AlignmentFlag.AlignLeft)
-        self.icon_combo = NoWheelComboBox()
+        add_choice(self.tr("Style"), self.style_combo)
+
+        self.zoom_combo = SegmentedControl(fit_width=True)
+        for z in ZOOM_CHOICES:
+            self.zoom_combo.addItem(f"{round(z * 100)} %", z)
+        current = self._theme.zoom()
+        self.zoom_combo.setCurrentIndex(
+            min(range(len(ZOOM_CHOICES)), key=lambda i: abs(ZOOM_CHOICES[i] - current)))
+        add_choice(self.tr("Taille du texte"), self.zoom_combo)
+
+        self.icon_combo = SegmentedControl(fit_width=True)
         self.icon_combo.addItem(self.tr("Papicons"), "papicons")
         self.icon_combo.addItem(self.tr("Solar"), "solar")
         self.icon_combo.addItem(self.tr("Vadivam"), "vadivam")
@@ -208,8 +209,8 @@ class PreferencesPage(QWidget):
             "survol (sans animation si « Réduire les animations » est actif).")
             + " " + self.tr(
                 "Solar : icônes pleines modernes (style Bold). Vadivam : icônes au trait."))
-        appearance.addWidget(QLabel(self.tr("Icônes")), 6, 0)
-        appearance.addWidget(self.icon_combo, 6, 1)
+        add_choice(self.tr("Icônes"), self.icon_combo)
+
         self.selection_combo = SegmentedControl()
         self.selection_combo.addItem(self.tr("Barre"), "bar")
         self.selection_combo.addItem(self.tr("Encadré"), "outline")
@@ -218,11 +219,8 @@ class PreferencesPage(QWidget):
         self.selection_combo.setToolTip(self.tr(
             "Marque la ligne choisie dans les tableaux et les arbres : barre orange à gauche, "
             "ou fin encadrement orange."))
-        appearance.addWidget(QLabel(self.tr("Sélection de ligne")), 7, 0)
-        appearance.addWidget(self.selection_combo, 7, 1)
-        # La troisième colonne absorbe la largeur restante : les contrôles restent
-        # collés à leur libellé au lieu de flotter au milieu de la carte.
-        appearance.setColumnStretch(2, 1)
+        add_choice(self.tr("Sélection de ligne"), self.selection_combo)
+
         card.body_layout.addLayout(appearance)
         # L'aperçu reste dans la carte Apparence : il montre les choix avant
         # « Enregistrer », sans les appliquer, et évite une carte séparée.
@@ -307,6 +305,20 @@ class PreferencesPage(QWidget):
         self.old_version_button.setProperty("kind", "secondary")
         self.old_version_button.clicked.connect(self._choose_old_version)
         updates_card.body_layout.addWidget(self.old_version_button, 0, Qt.AlignmentFlag.AlignLeft)
+        self.appimage_install_button = QPushButton(
+            self.tr("Installer l'AppImage et créer un raccourci…"))
+        self.appimage_install_button.setProperty("kind", "secondary")
+        self.appimage_install_button.setToolTip(self.tr(
+            "Déplace l'AppImage et son lien fixe dans ~/Applications, puis crée ou met à "
+            "jour le raccourci du Bureau."))
+        self.appimage_install_button.clicked.connect(self._install_appimage)
+        updates_card.body_layout.addWidget(
+            self.appimage_install_button, 0, Qt.AlignmentFlag.AlignLeft)
+        try:
+            from azimut.launcher.appimage_setup import setup_needed_now
+            self.appimage_install_button.setVisible(setup_needed_now())
+        except Exception:
+            self.appimage_install_button.hide()
         # Action destructive : un maintien complet confirme, comme les autres actions
         # d'annulation. Un clic bref ne fait rien.
         self.uninstall_button = HoldConfirmButton(self.tr("Désinstaller Azimut…"))
@@ -1063,6 +1075,13 @@ class PreferencesPage(QWidget):
             widget = widget.parentWidget()
         return False
 
+    def _install_appimage(self) -> None:
+        """Range l'AppImage dans ~/Applications et crée ou met à jour le raccourci du Bureau."""
+        from azimut.launcher.appimage_setup import install_current_appimage
+        result = install_current_appimage(self)
+        if result is not None and result.desktop_error is None:
+            self.appimage_install_button.hide()
+
     def _uninstall_azimut(self) -> None:
         """Désinstalle l'installation courante (paquet, archive, Windows ou macOS)."""
         if self._uninstall_blocked_by_busy():
@@ -1259,7 +1278,7 @@ class PreferencesDialog(GlassDialog):
                      "fields", "chips", "detect_button", "reduce_motion",
                      "reduce_transparency", "high_contrast", "notification_sound",
                      "updates_check", "check_updates_button", "old_version_button",
-                     "uninstall_button"):
+                     "appimage_install_button", "uninstall_button"):
             setattr(self, name, getattr(self.page, name))
         self.fit_to_content(self.page.scroll, min_width=680)
 

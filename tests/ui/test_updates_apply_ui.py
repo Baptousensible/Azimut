@@ -8,6 +8,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from pathlib import Path
 
+import pytest
 from packaging.version import Version
 
 from PySide6.QtCore import Qt
@@ -193,10 +194,15 @@ def test_dialog_auto_handoff_for_windows_portable(tmp_path, tmp_prefs, monkeypat
 def test_dialog_auto_applies_appimage_and_records_done(tmp_path, tmp_prefs, monkeypatch):
     target_path = tmp_path / "Azimut.AppImage"
     target_path.write_bytes(OLD_BODY)
-    launched: list[str] = []
-    monkeypatch.setattr(updates_ui.QProcess, "startDetached",
-                        lambda path, _args: (launched.append(path) or True, 1))
-    monkeypatch.setattr(updates_ui.QApplication, "quit", lambda: None)
+    launched: list[tuple[str, list[str]]] = []
+
+    def fake_start(path, args):
+        launched.append((path, list(args)))
+        return (True, 1)
+
+    monkeypatch.setattr(updates_ui.QProcess, "startDetached", fake_start)
+    quit_calls: list[bool] = []
+    monkeypatch.setattr(updates_ui.QApplication, "quit", lambda: quit_calls.append(True))
     downloaded = tmp_path / "cache" / "0.3.0" / "Azimut-0.3.0-linux-x86_64.AppImage"
     downloaded.parent.mkdir(parents=True)
     downloaded.write_bytes(BODY)
@@ -208,7 +214,7 @@ def test_dialog_auto_applies_appimage_and_records_done(tmp_path, tmp_prefs, monk
         assert "redémarrer" in dialog.install_button.text()
         dialog._downloaded = downloaded
         dialog._start_apply()
-        assert _wait_for(lambda: not dialog._applying)
+        assert _wait_for(lambda: dialog._restarting)
         renamed = tmp_path / "Azimut-0.3.0-linux-x86_64.AppImage"
         assert renamed.read_bytes() == BODY
         assert os.access(renamed, os.X_OK)
@@ -218,10 +224,209 @@ def test_dialog_auto_applies_appimage_and_records_done(tmp_path, tmp_prefs, monk
             assert target_path.resolve() == renamed.resolve()
         else:
             assert not target_path.exists()
-        assert launched == [str(renamed.resolve())]
+        assert len(launched) == 1
+        program, args = launched[0]
+        assert program == str(renamed.resolve())
+        assert args and args[0] == "--update-ready" and len(args) == 2
+        ready = Path(args[1])
+        assert ready.is_absolute() and ready.parent.name.startswith("azimut-update-ready-")
         assert not downloaded.parent.exists()
         outcome = read_update_outcome(tmp_path / "cache")
         assert outcome is not None and outcome["status"] == "done"
+        # L'ancienne fenêtre reste ouverte tant que la nouvelle n'a pas affiché la sienne.
+        assert not quit_calls and dialog._restarting
+        dialog.reject()
+        assert dialog._restarting and not dialog._closing
+        ready.write_bytes(b"ready")
+        assert _wait_for(lambda: bool(quit_calls))
+        assert not ready.parent.exists()
+    finally:
+        if dialog._ready_path is not None:
+            import shutil
+            shutil.rmtree(dialog._ready_path.parent, ignore_errors=True)
+        dialog.deleteLater()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="script POSIX")
+def test_dialog_restart_waits_for_a_real_child_ready_marker(tmp_path, tmp_prefs, monkeypatch):
+    script = tmp_path / "nouvelle-version.sh"
+    script.write_text(
+        "#!/bin/sh\n"
+        'if [ "$1" = "--update-ready" ]; then printf ready > "$2"; fi\n',
+        encoding="utf-8")
+    script.chmod(0o755)
+    target_path = tmp_path / "Azimut.AppImage"
+    target_path.write_bytes(OLD_BODY)
+    result, _manifest = _appimage_result(tmp_path, target_path)
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
+    quits: list[bool] = []
+    monkeypatch.setattr(updates_ui.QApplication, "quit", lambda: quits.append(True))
+    try:
+        dialog._restart_after_update(str(script))
+        ready = dialog._ready_path
+        assert ready is not None and dialog._restarting
+        assert _wait_for(lambda: bool(quits), timeout=5.0)
+        assert not ready.parent.exists()
+    finally:
+        if dialog._ready_path is not None:
+            import shutil
+            shutil.rmtree(dialog._ready_path.parent, ignore_errors=True)
+        dialog.deleteLater()
+
+
+def test_dialog_restart_of_an_older_version_skips_the_ready_option(
+        qapp, tmp_path, tmp_prefs, monkeypatch):
+    target_path = tmp_path / "Azimut.AppImage"
+    target_path.write_bytes(OLD_BODY)
+    result, _manifest = _appimage_result(tmp_path, target_path)
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
+    dialog.is_downgrade = True
+    launched: list[tuple[str, list[str]]] = []
+    quits: list[bool] = []
+
+    def fake_start(path, args):
+        launched.append((path, list(args)))
+        return (True, 1)
+
+    monkeypatch.setattr(updates_ui.QProcess, "startDetached", fake_start)
+    monkeypatch.setattr(updates_ui.QApplication, "quit", lambda: quits.append(True))
+    try:
+        dialog._restart_after_update(str(target_path))
+        assert launched == [(str(target_path), [])]
+        assert quits == [True]
+        assert dialog._ready_path is None
+        assert not dialog._restart_timer
+    finally:
+        dialog.deleteLater()
+
+
+def test_appimage_install_skips_the_redundant_preverification(
+        qapp, tmp_path, tmp_prefs, monkeypatch):
+    target_path = tmp_path / "Azimut.AppImage"
+    target_path.write_bytes(OLD_BODY)
+    result, _manifest = _appimage_result(tmp_path, target_path)
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
+    handed: list[bool] = []
+    monkeypatch.setattr(updates_ui, "verify_file",
+                        lambda *_args, **_kwargs: (_ for _ in ()).throw(
+                            AssertionError("relecture redondante")))
+    try:
+        dialog._downloaded = tmp_path / "paquet.AppImage"
+        monkeypatch.setattr(dialog, "_handoff", lambda: handed.append(True))
+        dialog._install()
+        assert handed == [True]
+        assert not dialog._verifying
+    finally:
+        dialog.deleteLater()
+
+
+def test_dialog_apply_progress_updates_status_and_bar(qapp, tmp_path, tmp_prefs):
+    target_path = tmp_path / "Azimut.AppImage"
+    target_path.write_bytes(OLD_BODY)
+    result, _manifest = _appimage_result(tmp_path, target_path)
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
+    try:
+        dialog._applying = True
+        dialog.progress.show()
+        dialog._on_apply_progress("verify", 50, 100)
+        assert "Vérification" in dialog.status_label.text()
+        assert dialog.progress.maximum() == 100 and dialog.progress.value() == 50
+        dialog._on_apply_progress("copy", 50, 100)
+        assert "Copie des fichiers" in dialog.status_label.text()
+        assert 0 < dialog.progress.value() <= 85
+        dialog._on_apply_progress("extract", 100, 100)
+        assert "Extraction des fichiers" in dialog.status_label.text()
+        assert dialog.progress.value() == 88
+        dialog._on_apply_progress("sync", 0, 0)
+        assert dialog.progress.minimum() == 0 and dialog.progress.maximum() == 0
+        # Un retour en arrière d'étape ne fait jamais reculer la barre.
+        dialog._on_apply_progress("copy", 10, 100)
+        assert dialog.progress.maximum() == 100 and dialog.progress.value() == 88
+        dialog._on_apply_progress("verify_installed", 100, 100)
+        assert dialog.progress.value() == 100
+    finally:
+        dialog.deleteLater()
+
+
+def test_dialog_restart_failed_marker_allows_closing(qapp, tmp_path, tmp_prefs, monkeypatch):
+    target_path = tmp_path / "Azimut.AppImage"
+    target_path.write_bytes(OLD_BODY)
+    result, _manifest = _appimage_result(tmp_path, target_path)
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
+    info: list[str] = []
+    quits: list[bool] = []
+    reacquired: list[bool] = []
+    monkeypatch.setattr(updates_ui.QProcess, "startDetached", lambda *_a: (True, 1))
+    monkeypatch.setattr(updates_ui.QApplication, "quit", lambda: quits.append(True))
+    monkeypatch.setattr(updates_ui.QMessageBox, "information",
+                        lambda _parent, _title, text: info.append(text))
+    monkeypatch.setattr(updates_ui.launcher_cli, "release_current_instance_lock",
+                        lambda: True)
+    monkeypatch.setattr(updates_ui.launcher_cli, "reacquire_current_instance_lock",
+                        lambda: reacquired.append(True) or True)
+    try:
+        dialog._restart_after_update(str(target_path))
+        assert dialog._restarting and dialog._ready_path is not None
+        ready = dialog._ready_path
+        assert ready.parent.is_dir()
+        ready.write_bytes(b"failed")
+        dialog._poll_restart_ready()
+        assert not dialog._restarting
+        assert not ready.parent.exists()
+        assert quits == []
+        assert info and "Redémarrez Azimut" in info[0]
+        assert reacquired == [True]
+        assert dialog.close_button.isEnabled()
+        dialog.reject()
+        assert dialog._closing
+    finally:
+        if dialog._ready_path is not None:
+            import shutil
+            shutil.rmtree(dialog._ready_path.parent, ignore_errors=True)
+        dialog.deleteLater()
+
+
+def test_dialog_restart_detects_an_exited_new_process(qapp, tmp_path, tmp_prefs, monkeypatch):
+    target_path = tmp_path / "Azimut.AppImage"
+    target_path.write_bytes(OLD_BODY)
+    result, _manifest = _appimage_result(tmp_path, target_path)
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
+    info: list[str] = []
+    quits: list[bool] = []
+    monkeypatch.setattr(updates_ui.QApplication, "quit", lambda: quits.append(True))
+    monkeypatch.setattr(updates_ui.QMessageBox, "information",
+                        lambda _parent, _title, text: info.append(text))
+    monkeypatch.setattr(updates_ui.os, "waitpid",
+                        lambda pid, _flags: (pid, 0), raising=False)
+    try:
+        dialog._restarting = True
+        dialog._restart_pid = 123456
+        dialog._restart_started = __import__("time").monotonic()
+        dialog._poll_restart_ready()
+        assert not dialog._restarting and dialog._restart_pid == 0
+        assert quits == []
+        assert info and "Redémarrez Azimut" in info[0]
+    finally:
+        dialog.deleteLater()
+
+
+def test_dialog_restart_launch_failure_shows_manual_message(qapp, tmp_path, tmp_prefs, monkeypatch):
+    target_path = tmp_path / "Azimut.AppImage"
+    target_path.write_bytes(OLD_BODY)
+    result, _manifest = _appimage_result(tmp_path, target_path)
+    dialog = UpdateDialog(None, _service(tmp_prefs, tmp_path), result)
+    info: list[str] = []
+    quits: list[bool] = []
+    monkeypatch.setattr(updates_ui.QProcess, "startDetached", lambda *_a: (False, 0))
+    monkeypatch.setattr(updates_ui.QApplication, "quit", lambda: quits.append(True))
+    monkeypatch.setattr(updates_ui.QMessageBox, "information",
+                        lambda _parent, _title, text: info.append(text))
+    try:
+        dialog._restart_after_update(str(target_path))
+        assert not dialog._restarting
+        assert quits == []
+        assert info and "Redémarrez Azimut" in info[0]
+        assert not dialog.close_button.isHidden() and dialog.close_button.isEnabled()
     finally:
         dialog.deleteLater()
 

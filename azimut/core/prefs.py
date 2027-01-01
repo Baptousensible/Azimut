@@ -29,7 +29,7 @@ KITS: tuple[str, ...] = ("azimut", "dune", "boreale", "graphite", "amethyste")
 STYLES: tuple[str, ...] = ("basic", "neumorphism")
 DEFAULT_STYLE = "neumorphism"
 _BOOL_KEYS = ("reduce_motion", "reduce_transparency", "high_contrast", "notification_sound",
-              "welcome_seen", "updates.check")
+              "welcome_seen", "updates.check", "appimage_setup_offered")
 _STR_KEYS = ("binaries.ffmpeg", "binaries.ffprobe", "binaries.exiftool", "last_dir",
              "updates.last_check", "updates.skipped_version", "updates.highest_seen",
              "updates.highest_published_at")
@@ -46,6 +46,9 @@ DEFAULTS: dict[str, Any] = {
     "high_contrast": False,
     "notification_sound": True,
     "welcome_seen": False,
+    # AppImage : la proposition de déplacer l'AppImage dans ~/Applications et de créer un
+    # raccourci sur le Bureau n'est faite qu'une fois au démarrage.
+    "appimage_setup_offered": False,
     # Mises à jour : vérification automatique au démarrage (opt-out), au plus une fois/24 h.
     "updates.check": True,
     "updates.last_check": "",

@@ -515,7 +515,24 @@ class ExifToolWorker(BaseWorker):
         return entries
 
     def write_tags(self, path: Path, tag_args: list[str], *, numeric: bool = False,
-                   backup: bool = False) -> tuple[bool, str]:
+                   backup: bool = False, changes: Sequence[eng.TagChange] | None = None,
+                   matroska_raw: str | None = None) -> tuple[bool, str]:
+        if changes is not None:
+            try:
+                operation = eng.matroska_date_operation(path, changes)
+            except ValueError as exc:
+                return False, str(exc)
+            if operation is not None:
+                op, value = operation
+                raw = None
+                if op == "set" and isinstance(matroska_raw, str) and len(matroska_raw) == 16:
+                    try:
+                        raw = bytes.fromhex(matroska_raw)
+                    except ValueError:
+                        raw = None
+                return eng.write_matroska_date(
+                    path, value if op == "set" else None, backup=backup, raw_bytes=raw,
+                    check=self.check_cancelled)
         ok, msg = self._write_once(path, tag_args, numeric=numeric, backup=backup)
         if ok or not eng.is_type_mismatch(msg):
             return ok, msg
@@ -974,12 +991,13 @@ class WriteWorker(ExifToolWorker):
 
     def _one(self, path: Path, when, idx: int, key: str, storage,
              records: list[dict], written: list[Path]) -> None:
-        refusal = eng.write_refusal(path)
+        refusal = eng.write_changes_refusal(path, self._changes)
         if refusal:
             self.error_count += 1
             self.emit_log("ERR", refusal)
             return
-        problem = undo_target_problem(path, need_space=True)
+        matroska = eng.can_edit_matroska_dates(path)
+        problem = undo_target_problem(path, need_space=not matroska or self._backup)
         if problem:
             self.error_count += 1
             self.emit_log("ERR", f"{path.name} : {problem}")
@@ -1024,6 +1042,10 @@ class WriteWorker(ExifToolWorker):
             force_backup = eng.deletes_structured_xmp(snapshot_entries, resolved)
             record = eng.snapshot_record(path, mtime, before, unrestorable, atime=atime, pre=pre)
             record["index"] = idx
+            if matroska:
+                raw_hex = eng.matroska_date_raw_hex(path)
+                if raw_hex is not None:
+                    record["matroska_date_raw"] = raw_hex
             if before:
                 try:
                     storage.save(eng.UNDO_PARTS_COLLECTION, part_key, {"file": record})
@@ -1043,7 +1065,11 @@ class WriteWorker(ExifToolWorker):
                         _log.debug("Partie d'annulation non supprimée : %s", exc)
                 return
             try:
-                ok, msg = self.write_tags(path, tag_args, backup=self._backup or force_backup)
+                if matroska:
+                    ok, msg = self.write_tags(path, tag_args, backup=self._backup or force_backup,
+                                              changes=resolved)
+                else:
+                    ok, msg = self.write_tags(path, tag_args, backup=self._backup or force_backup)
             except CancelledError:
                 # Écriture interrompue : le fichier est peut-être modifié. L'instantané reste
                 # disponible pour l'annulation, mais le fichier n'est pas déclaré écrit.
@@ -1103,6 +1129,8 @@ class WriteWorker(ExifToolWorker):
             final_record = eng.snapshot_record(path, mtime, before, unrestorable, atime=atime,
                                                pre=pre, post=post)
             final_record["index"] = idx
+            if "matroska_date_raw" in record:
+                final_record["matroska_date_raw"] = record["matroska_date_raw"]
             if before and part_saved:
                 try:
                     storage.save(eng.UNDO_PARTS_COLLECTION, part_key, {"file": final_record})
@@ -1285,11 +1313,12 @@ class UndoWorker(ExifToolWorker):
             changes = eng.restoration_changes(before)
         except ValueError as exc:
             return None, str(exc), False
-        problem = undo_target_problem(path, need_space=bool(changes))
+        matroska = eng.can_edit_matroska_dates(path)
+        problem = undo_target_problem(path, need_space=bool(changes) and not matroska)
         if problem:
             return None, problem, not problem.startswith("Lien symbolique")
-        refusal = eng.write_refusal(path)
-        if refusal and changes:
+        refusal = eng.write_changes_refusal(path, changes) if changes else None
+        if refusal:
             return None, refusal, False
         current = eng.file_fingerprint(path)
         post = item.get("post")
@@ -1320,7 +1349,13 @@ class UndoWorker(ExifToolWorker):
                 if not eng.fingerprint_matches(current, eng.file_fingerprint(path)):
                     return None, "fichier modifié pendant la préparation : annulation ignorée.", False
                 try:
-                    ok, msg = self.write_tags(path, args, numeric=True)
+                    if matroska:
+                        raw_hex = item.get("matroska_date_raw")
+                        ok, msg = self.write_tags(
+                            path, args, numeric=True, changes=changes,
+                            matroska_raw=raw_hex if isinstance(raw_hex, str) else None)
+                    else:
+                        ok, msg = self.write_tags(path, args, numeric=True)
                 except CancelledError:
                     # Annulation en pleine restauration : le fichier a pu changer avant l'arrêt.
                     # On enregistre son empreinte pour pouvoir reprendre sans le confondre avec

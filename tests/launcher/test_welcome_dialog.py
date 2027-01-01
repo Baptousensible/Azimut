@@ -143,6 +143,27 @@ def test_welcome_offers_solar_and_vadivam_icon_packs(qt_app, prefs, manager, spe
     dlg.close()
 
 
+def test_icon_buttons_stay_inside_their_card_at_large_zoom(qt_app, prefs, manager, specs):
+    """À 160 %, le choix d'icônes se resserre dans sa carte au lieu de déborder."""
+    from azimut.ui.controls import SegmentedControl
+
+    previous = manager.zoom()
+    try:
+        manager.set_zoom(1.6)
+        dlg = WelcomeDialog(prefs=prefs, specs=specs)
+        assert isinstance(dlg.icons_control, SegmentedControl)
+        dlg.show()
+        qt_app.processEvents()
+        dlg._go_to(2, animate=False)
+        qt_app.processEvents()
+        right = dlg.icons_control.mapTo(
+            dlg.icons_card, dlg.icons_control.rect().topRight()).x()
+        assert right <= dlg.icons_card.width() - 1
+        dlg.close()
+    finally:
+        manager.set_zoom(previous)
+
+
 def test_every_lucide_icon_of_the_welcome_animates(qt_app, prefs, manager, specs):
     """Toutes les icônes animées de l'accueil bouclent, pas seulement le grand aperçu."""
     dlg = WelcomeDialog(prefs=prefs, specs=specs)

@@ -9,7 +9,7 @@ chaque côté. Le style Basic n'emprunte jamais ces chemins.
 from __future__ import annotations
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPen
+from PySide6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPainterPath, QPen
 
 from azimut.ui.motion import mix, rounded_path, soft_rrect
 from azimut.ui.theme import ThemeManager, neu_style
@@ -102,15 +102,43 @@ def paint_focus_ring(painter: QPainter, rect: QRectF, radius: float, *,
     painter.restore()
 
 
+def _paint_inner_shading(painter: QPainter, face: QRectF, path: QPainterPath, *,
+                         top_left: QColor, bottom_right: QColor) -> None:
+    """Pose deux dégradés diagonaux dans la face : haut-gauche et bas-droite.
+
+    Le premier part de ``top_left`` au coin haut-gauche et s'éteint vers le centre ;
+    le second s'allume de ``bottom_right`` vers le coin bas-droite. Le tracé est borné
+    à ``path`` pour ne jamais déborder de la face.
+    """
+    painter.save()
+    painter.setClipPath(path)
+    first = QLinearGradient(face.topLeft(), face.center())
+    first.setColorAt(0.0, top_left)
+    first.setColorAt(0.55, QColor(top_left.red(), top_left.green(), top_left.blue(), 0))
+    first.setColorAt(1.0, QColor(top_left.red(), top_left.green(), top_left.blue(), 0))
+    painter.fillRect(face, QBrush(first))
+    second = QLinearGradient(face.center(), face.bottomRight())
+    second.setColorAt(0.0, QColor(bottom_right.red(), bottom_right.green(), bottom_right.blue(), 0))
+    second.setColorAt(0.55, QColor(bottom_right.red(), bottom_right.green(), bottom_right.blue(), 0))
+    second.setColorAt(1.0, bottom_right)
+    painter.fillRect(face, QBrush(second))
+    painter.restore()
+
+
 def paint_raised(painter: QPainter, rect: QRectF, radius: float, *, t: dict[str, str] | None = None,
                  band: float | None = None, face: QRectF | None = None, strength: float = 1.0,
                  colors: tuple[str | QColor, str | QColor, str | QColor] | None = None,
-                 shadows: bool = True) -> QRectF:
+                 shadows: bool = True, inner_shade: float = 0.0) -> QRectF:
     """Peint une surface en relief (ombre double, dégradé et biseau) et renvoie sa face.
 
     ``band`` réserve la marge des ombres autour de la face ; ``face`` permet de fixer
     directement le rectangle de la face (pastille, bouton). ``colors`` remplace le
     dégradé neutre par un triplet (haut, milieu, bas), par exemple pour un aplat d'accent.
+    ``inner_shade`` ajoute une lumière en haut à gauche et une ombre en bas à droite à
+    l'intérieur de la face (0 : aucune, 1 : pleine) : une surface qui occupe tout son
+    widget garde ainsi son relief sans bande d'ombre qui la rétrécirait. Pour une face
+    qui occupe déjà tout le rectangle, ``face=rect`` et ``band`` donnent la place des
+    ombres externes réservée par le conteneur, comme la notification.
     """
     tok = t if t is not None else tokens()
     if face is None:
@@ -125,8 +153,9 @@ def paint_raised(painter: QPainter, rect: QRectF, radius: float, *, t: dict[str,
     r = max(0.0, min(radius, limit))
     if r <= 0.0 or face.width() <= 0.0 or face.height() <= 0.0:
         return face
-    if shadows and band >= 0.8:
-        blur, offset = _fitted_shadow(band)
+    room = max(0.0, min(float(band), rect.width() / 2.0 - 0.5, rect.height() / 2.0 - 0.5))
+    if shadows and room >= 0.8:
+        blur, offset = _fitted_shadow(room)
         paint_shadows(painter, face, r, t=tok, strength=strength,
                       offset=offset, blur=blur)
     top, mid, bottom = colors if colors is not None else (tok["neu_top"], tok["neu_base"], tok["neu_bottom"])
@@ -138,6 +167,19 @@ def paint_raised(painter: QPainter, rect: QRectF, radius: float, *, t: dict[str,
     gradient.setColorAt(1.0, QColor(bottom))
     path = rounded_path(face, r)
     painter.fillPath(path, QBrush(gradient))
+    shade = max(0.0, min(1.0, inner_shade))
+    if shade > 0.004:
+        # Relief intérieur : lumière en haut à gauche, ombre en bas à droite, sans
+        # dépasser la face pour ne jamais empiéter sur le contenu. Les alphas sont
+        # bornés pour que le texte atténué (muted) garde 4,5:1 sur toute la face : en
+        # clair, seul l'éclaircissement haut-gauche est franc ; en sombre, seul
+        # l'assombrissement bas-droite l'est.
+        dark_face = is_dark(tok)
+        light_peak = round((9 if dark_face else 78) * shade)
+        dark_peak = round((54 if dark_face else 3) * shade)
+        _paint_inner_shading(painter, face, path,
+                             top_left=QColor(255, 255, 255, light_peak),
+                             bottom_right=QColor(0, 0, 0, dark_peak))
     painter.setBrush(Qt.BrushStyle.NoBrush)
     painter.setPen(edge_pen(tok, face.topLeft(), face.bottomRight(), 1.15))
     inset = 0.55
@@ -184,19 +226,9 @@ def paint_inset(painter: QPainter, rect: QRectF, radius: float, *, t: dict[str, 
     painter.fillPath(path, QBrush(gradient))
     # Ombre interne en haut à gauche, rebond de lumière en bas à droite.
     step = max(0.0, min(1.0, strength)) * (0.40 + 0.60 * level)
-    painter.save()
-    painter.setClipPath(path)
-    shade = QLinearGradient(face.topLeft(), face.center())
-    shade.setColorAt(0.0, QColor(0, 0, 0, round((86 if dark else 46) * step)))
-    shade.setColorAt(0.55, QColor(0, 0, 0, 0))
-    shade.setColorAt(1.0, QColor(0, 0, 0, 0))
-    painter.fillRect(face, QBrush(shade))
-    bounce = QLinearGradient(face.center(), face.bottomRight())
-    bounce.setColorAt(0.0, QColor(255, 255, 255, 0))
-    bounce.setColorAt(0.55, QColor(255, 255, 255, 0))
-    bounce.setColorAt(1.0, QColor(255, 255, 255, round((36 if dark else 58) * step)))
-    painter.fillRect(face, QBrush(bounce))
-    painter.restore()
+    _paint_inner_shading(painter, face, path,
+                         top_left=QColor(0, 0, 0, round((86 if dark else 46) * step)),
+                         bottom_right=QColor(255, 255, 255, round((36 if dark else 58) * step)))
     painter.setBrush(Qt.BrushStyle.NoBrush)
     painter.setPen(edge_pen(tok, face.topLeft(), face.bottomRight(), 1.15, reverse=True))
     inset = 0.55

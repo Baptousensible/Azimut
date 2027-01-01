@@ -9,6 +9,7 @@ import shutil
 import stat
 import sys
 import tempfile
+import zlib
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from functools import lru_cache
@@ -30,6 +31,11 @@ QT_EXTENSIONS = frozenset({".mp4", ".mov", ".m4v", ".3gp", ".3g2"})
 MATROSKA_EXTENSIONS = frozenset({".mkv", ".webm"})
 DATE_TAGS = ("DateTimeOriginal", "CreateDate", "ModifyDate", "MediaCreateDate",
              "MediaModifyDate", "TrackCreateDate", "TrackModifyDate")
+MATROSKA_DATE_ENTRY = "Info:DateTimeOriginal"
+_MATROSKA_DATE_NAMES = frozenset({"datetimeoriginal", "dateutc"})
+_MATROSKA_DATE_CANONICAL = frozenset({"datetimeoriginal", "dateutc",
+                                       "info:datetimeoriginal", "info:dateutc"})
+_MATROSKA_DATE_IGNORED = frozenset(name.lower() for name in DATE_TAGS) | _MATROSKA_DATE_CANONICAL
 WRITE_OPTIONS = ("-m", "-overwrite_original", "-P")
 UNDO_COLLECTION = "tags_undo"
 TAKEOUT_UNDO_COLLECTION = "takeout_undo"       # contrat partagé avec le module Takeout
@@ -65,6 +71,9 @@ _DUP_SUFFIX = re.compile(r"\s*\(\d+\)$")
 _DT_RE = re.compile(r"^\s*(\d{4})[-:](\d{2})[-:](\d{2})[ T](\d{2}):(\d{2}):(\d{2})\s*$")
 _WRITE_OK_RE = re.compile(r"\b[1-9]\d*\s+(?:image\s+)?files?\s+updated\b", re.I)
 _WRITE_UNCHANGED_RE = re.compile(r"\b[1-9]\d*\s+(?:image\s+)?files?\s+unchanged\b", re.I)
+_MATROSKA_DATE_RE = re.compile(
+    r"^\s*(\d{4})[-:](\d{2})[-:](\d{2})[ T](\d{2}):(\d{2}):(\d{2})"
+    r"(?:\.(\d{1,9}))?\s*[zZ]?\s*$")
 
 
 # ── Modèle ───────────────────────────────────────────────────────────────────
@@ -163,10 +172,20 @@ def group_refusal(group: str) -> str | None:
     ).format(group=group)
 
 
+def _is_matroska_date_entry(group: str, name: str) -> bool:
+    return group.strip().lower() == "info" and name.strip().lower() in _MATROSKA_DATE_NAMES
+
+
+def _is_matroska_date_tag(tag: str) -> bool:
+    group, sep, name = tag.strip().partition(":")
+    return bool(sep) and _is_matroska_date_entry(group, name)
+
+
 def entry_refusal(entry: TagEntry) -> str | None:
-    r = group_refusal(entry.group)
-    if r:
-        return r
+    if not _is_matroska_date_entry(entry.group, entry.name):
+        r = group_refusal(entry.group)
+        if r:
+            return r
     if entry.value.startswith(BINARY_PREFIX):
         return QCoreApplication.translate("TagsEngine", "Valeur binaire : non modifiable ici.")
     return None
@@ -189,21 +208,72 @@ def _write_refusal_message(path: str | Path, message: str) -> str:
     return prefixe + message
 
 
-def write_refusal(path: str | Path) -> str | None:
+def _matroska_date_changes_refusal(changes: Iterable[TagChange]) -> str | None:
+    """Refus propre à WebM/MKV : seule la date DateUTC est modifiable, en place et sans risque."""
+    canonical = 0
+    for ch in list(changes):
+        low = ch.tag.strip().lower()
+        if ch.op not in ("set", "delete"):
+            return QCoreApplication.translate("TagsEngine", "Opération inconnue : {op}.").format(op=ch.op)
+        if low in _MATROSKA_DATE_CANONICAL:
+            canonical += 1
+        elif low not in _MATROSKA_DATE_IGNORED:
+            return QCoreApplication.translate(
+                "TagsEngine",
+                "Seule la date de prise de vue est modifiable dans un fichier WebM / Matroska.")
+    if canonical != 1:
+        return QCoreApplication.translate(
+            "TagsEngine",
+            "Seule la date de prise de vue est modifiable dans un fichier WebM / Matroska.")
+    return None
+
+
+def can_edit_matroska_dates(path: str | Path) -> bool:
+    """Vrai pour un fichier WebM/MKV réel, ordinaire et nommé correctement."""
+    if _ext(path) not in MATROSKA_EXTENSIONS:
+        return False
+    try:
+        st = os.lstat(path)
+    except (OSError, TypeError, ValueError):
+        return False
+    return stat.S_ISREG(st.st_mode) and sniff_extension(path) in MATROSKA_EXTENSIONS
+
+
+def write_refusal(path: str | Path, changes: Iterable[TagChange] | None = None) -> str | None:
+    """Refus d'écriture ; avec ``changes``, autorise la seule date des vrais WebM/MKV.
+
+    Sans ``changes``, le refus historique reste renvoyé (contrats Takeout et lecture seule
+    générique). Les appelants qui connaissent les modifications passent ``changes``.
+    """
     ext = _ext(path)
     if ext not in SUPPORTED_EXTENSIONS:
         return _write_refusal_message(
             path, QCoreApplication.translate("TagsEngine", "format non pris en charge par Tags."))
     real = effective_extension(path)
     if real in MATROSKA_EXTENSIONS:
+        if (changes is not None and ext in MATROSKA_EXTENSIONS
+                and can_edit_matroska_dates(path)):
+            refusal = _matroska_date_changes_refusal(changes)
+            return None if refusal is None else _write_refusal_message(path, refusal)
         # Un contenu d'un autre format (JPEG nommé « .mkv ») reste modifiable via une copie
-        # portant la bonne extension ; seul un vrai WebM/Matroska est refusé ici.
+        # portant la bonne extension ; un vrai WebM/Matroska sans changement connu est refusé.
         return _write_refusal_message(
             path, QCoreApplication.translate("TagsEngine", "format non modifiable ici (WebM / Matroska)."))
     if real not in SUPPORTED_EXTENSIONS:
         return _write_refusal_message(
             path, QCoreApplication.translate("TagsEngine", "format non pris en charge par Tags."))
     return None
+
+
+def write_changes_refusal(path: str | Path, changes: Iterable[TagChange]) -> str | None:
+    """Refus pour des changements connus (interface et workers).
+
+    Les formats ordinaires gardent l'appel historique ``write_refusal(path)`` ; seuls les
+    vrais WebM/MKV examinent les changements pour n'autoriser que la date DateUTC.
+    """
+    if can_edit_matroska_dates(path):
+        return write_refusal(path, changes)
+    return write_refusal(path)
 
 
 _EXT_ALIASES = {
@@ -239,7 +309,7 @@ def record_error(path: str | Path, record: dict) -> str | None:
         # l'écriture sait le corriger via une copie portant la vraie extension.
         sniffed = sniff_extension(path)
         if sniffed is not None and sniffed in SUPPORTED_EXTENSIONS:
-            if sniffed in MATROSKA_EXTENSIONS:
+            if sniffed in MATROSKA_EXTENSIONS and _ext(path) not in MATROSKA_EXTENSIONS:
                 return QCoreApplication.translate("TagsEngine", "format non modifiable ici (WebM / Matroska).")
             return None
         return QCoreApplication.translate(
@@ -427,11 +497,637 @@ def is_type_mismatch(message: str) -> bool:
     return "not a valid" in text and "looks more like" in text
 
 
+# ── WebM / Matroska : date DateUTC modifiable en place ───────────────────────
+# ExifTool lit DateUTC mais refuse d'écrire les WebM/MKV. La date est un entier signé de
+# 8 octets (nanosecondes depuis le 2001-01-01 UTC) dans l'élément Info. On ne réécrit que
+# ces 8 octets (ou un Void de remplacement) : la taille du fichier et tous les décalages
+# des clusters, pistes et cues restent identiques. Sans DateUTC, l'ajout n'utilise qu'une
+# place libre (Void) déjà présente ; sinon on refuse sans toucher au fichier.
+_EBML_ID = 0x1A45DFA3
+_SEGMENT_ID = 0x18538067
+_VOID_ID = 0xEC
+_CRC32_ID = 0xBF
+_SEEKHEAD_ID = 0x114D9B74
+_SEEK_ID = 0x4DBB
+_SEEKID_ID = 0x53AB
+_SEEKPOS_ID = 0x53AC
+_INFO_ID = 0x1549A966
+_DATEUTC_ID = 0x4461
+_CLUSTER_ID = 0x1F43B675
+_MATROSKA_EPOCH = datetime(2001, 1, 1)
+_MATROSKA_MIN_NS = -(1 << 63)
+_MATROSKA_MAX_NS = (1 << 63) - 1
+_DATEUTC_HEADER = b"\x44\x61\x88"     # ID 0x4461 + taille 8 sur un octet
+_DATEUTC_LEN = 11                    # 2 octets d'ID + 1 octet de taille + 8 octets de date
+_MATROSKA_BLOCK_MAX = 16 * 1024 * 1024
+
+
+class MatroskaFormatError(ValueError):
+    """Structure WebM / Matroska illisible ou non prise en charge (aucune écriture)."""
+
+
+@dataclass(frozen=True, slots=True)
+class _EbmlElement:
+    id: int
+    id_len: int
+    size_len: int
+    header_pos: int
+    payload_pos: int
+    size: int | None
+    end: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class _MatroskaInfoLayout:
+    segment: _EbmlElement
+    segment_end: int
+    info: _EbmlElement
+    previous: _EbmlElement | None
+    following: _EbmlElement | None
+
+
+def _matroska_structure_error() -> MatroskaFormatError:
+    return MatroskaFormatError(QCoreApplication.translate(
+        "TagsEngine", "structure WebM / Matroska invalide ou non prise en charge : aucune écriture."))
+
+
+def _read_element(fh, pos: int, limit: int) -> _EbmlElement:
+    if pos < 0 or pos + 2 > limit:
+        raise _matroska_structure_error()
+    fh.seek(pos)
+    head = fh.read(min(12, limit - pos))
+    if len(head) < 2 or head[0] == 0:
+        raise _matroska_structure_error()
+    id_len = 9 - head[0].bit_length()
+    if id_len < 1 or id_len > 4 or len(head) < id_len + 1:
+        raise _matroska_structure_error()
+    size_first = head[id_len]
+    if size_first == 0:
+        raise _matroska_structure_error()
+    size_len = 9 - size_first.bit_length()
+    if size_len < 1 or size_len > 8 or len(head) < id_len + size_len:
+        raise _matroska_structure_error()
+    eid = int.from_bytes(head[:id_len], "big")
+    size = size_first & ((1 << (8 - size_len)) - 1)
+    for byte in head[id_len + 1:id_len + size_len]:
+        size = (size << 8) | byte
+    payload_pos = pos + id_len + size_len
+    if size == (1 << (7 * size_len)) - 1:          # taille inconnue (autorisée pour Segment)
+        return _EbmlElement(eid, id_len, size_len, pos, payload_pos, None, None)
+    end = payload_pos + size
+    if end > limit:
+        raise _matroska_structure_error()
+    return _EbmlElement(eid, id_len, size_len, pos, payload_pos, size, end)
+
+
+def _read_exact(fh, pos: int, count: int) -> bytes:
+    if pos < 0 or count < 0:
+        raise _matroska_structure_error()
+    fh.seek(pos)
+    data = fh.read(count)
+    if len(data) != count:
+        raise _matroska_structure_error()
+    return data
+
+
+def _children(fh, parent: _EbmlElement) -> list[_EbmlElement]:
+    if parent.size is None or parent.end is None:
+        raise _matroska_structure_error()
+    out: list[_EbmlElement] = []
+    pos = parent.payload_pos
+    while pos < parent.end:
+        child = _read_element(fh, pos, parent.end)
+        if child.size is None or child.end is None:
+            raise _matroska_structure_error()
+        out.append(child)
+        pos = child.end
+    if pos != parent.end:
+        raise _matroska_structure_error()
+    return out
+
+
+def _crc_child(children: list[_EbmlElement]) -> _EbmlElement | None:
+    crcs = [child for child in children if child.id == _CRC32_ID]
+    if len(crcs) > 1 or (crcs and (crcs[0].size != 4 or crcs[0].end is None)):
+        raise _matroska_structure_error()
+    return crcs[0] if crcs else None
+
+
+def _crc_bytes(fh, parent: _EbmlElement, parent_payload: bytes,
+               crc: _EbmlElement) -> bytes:
+    """CRC-32 Matroska (IEEE, little-endian) du contenu du parent hors élément CRC."""
+    if parent.size is None or parent.end is None or crc.end is None:
+        raise _matroska_structure_error()
+    base = parent.payload_pos
+    start = crc.header_pos - base
+    end = crc.end - base
+    if start < 0 or end <= start or end > len(parent_payload):
+        raise _matroska_structure_error()
+    data = parent_payload[:start] + parent_payload[end:]
+    return (zlib.crc32(data) & 0xFFFFFFFF).to_bytes(4, "little")
+
+
+def _info_crc_patches(fh, info: _EbmlElement, children: list[_EbmlElement],
+                      local_patches: list[tuple[int, bytes]], *,
+                      extra: bytes = b"") -> list[tuple[int, bytes]]:
+    """Met à jour le CRC-32 d'Info après modification, s'il existe."""
+    crc = _crc_child(children)
+    if crc is None:
+        return []
+    if info.size is None or info.end is None or info.size + len(extra) > _MATROSKA_BLOCK_MAX:
+        raise _matroska_structure_error()
+    payload = bytearray(_read_exact(fh, info.payload_pos, info.size))
+    for offset, data in local_patches:
+        rel = offset - info.payload_pos
+        if rel < 0 or rel + len(data) > len(payload):
+            raise _matroska_structure_error()
+        payload[rel:rel + len(data)] = data
+    payload.extend(extra)
+    return [(crc.payload_pos, _crc_bytes(fh, info, bytes(payload), crc))]
+
+
+def _locate_info(fh, file_size: int) -> _MatroskaInfoLayout:
+    pos = 0
+    ebml_seen = False
+    segment: _EbmlElement | None = None
+    while pos < file_size:
+        elem = _read_element(fh, pos, file_size)
+        if elem.id == _EBML_ID:
+            if elem.size is None or elem.end is None:
+                raise _matroska_structure_error()
+            ebml_seen = True
+            pos = elem.end
+        elif elem.id == _SEGMENT_ID:
+            segment = elem
+            break
+        elif elem.id == _VOID_ID and elem.size is not None and elem.end is not None:
+            pos = elem.end
+        else:
+            raise _matroska_structure_error()
+    if not ebml_seen or segment is None:
+        raise _matroska_structure_error()
+    seg_start = segment.payload_pos
+    seg_end = file_size if segment.size is None else seg_start + segment.size
+    if seg_end > file_size or seg_end < seg_start:
+        raise _matroska_structure_error()
+    pos = seg_start
+    previous: _EbmlElement | None = None
+    while pos < seg_end:
+        elem = _read_element(fh, pos, seg_end)
+        if elem.id == _INFO_ID:
+            if elem.size is None or elem.end is None:
+                raise _matroska_structure_error()
+            following = _read_element(fh, elem.end, seg_end) if elem.end < seg_end else None
+            return _MatroskaInfoLayout(segment, seg_end, elem, previous, following)
+        if elem.id == _CLUSTER_ID:
+            break                                   # Info doit précéder les clusters
+        if elem.size is None or elem.end is None:
+            raise _matroska_structure_error()
+        previous = elem
+        pos = elem.end
+    raise _matroska_structure_error()
+
+
+def _single_date(fh, children: list[_EbmlElement]) -> _EbmlElement | None:
+    dates = [child for child in children if child.id == _DATEUTC_ID]
+    if len(dates) > 1:
+        raise _matroska_structure_error()
+    if dates and (dates[0].size != 8 or dates[0].payload_pos < 0 or dates[0].end is None):
+        raise _matroska_structure_error()
+    return dates[0] if dates else None
+
+
+def _encode_vint(value: int, width: int) -> bytes:
+    if width < 1 or width > 8 or value < 0 or value >= (1 << (7 * width)) - 1:
+        raise _matroska_structure_error()
+    return (value | (1 << (7 * width))).to_bytes(width, "big")
+
+
+def _void_bytes(total: int) -> bytes:
+    """Un élément Void EBML valide de ``total`` octets exactement."""
+    if total < 2:
+        raise _matroska_structure_error()
+    for width in range(1, 9):
+        payload = total - 1 - width
+        if payload < 0:
+            break
+        if payload <= (1 << (7 * width)) - 2:
+            return b"\xec" + _encode_vint(payload, width) + bytes(payload)
+    raise _matroska_structure_error()
+
+
+def matroska_date_to_ns(text: str) -> int:
+    """Date saisie (heure murale, UTC pour Matroska) → nanosecondes depuis le 2001-01-01."""
+    match = _MATROSKA_DATE_RE.match(text or "")
+    if not match:
+        raise ValueError(QCoreApplication.translate(
+            "TagsEngine", "Date invalide : utilisez le format AAAA-MM-JJ HH:MM:SS."))
+    year, month, day, hour, minute, second = (int(x) for x in match.groups()[:6])
+    try:
+        moment = datetime(year, month, day, hour, minute, second)
+    except ValueError:
+        raise ValueError(QCoreApplication.translate(
+            "TagsEngine", "Date invalide : ce jour ou cette heure n'existe pas.")) from None
+    delta = moment - _MATROSKA_EPOCH
+    ns = (delta.days * 86400 + delta.seconds) * 1_000_000_000
+    fraction = match.group(7)
+    if fraction:
+        ns += int(fraction.ljust(9, "0"))
+    if not _MATROSKA_MIN_NS <= ns <= _MATROSKA_MAX_NS:
+        raise ValueError(QCoreApplication.translate(
+            "TagsEngine", "Date hors limites pour un fichier WebM / Matroska."))
+    return ns
+
+
+def encode_matroska_date(text: str) -> bytes:
+    return matroska_date_to_ns(text).to_bytes(8, "big", signed=True)
+
+
+def read_matroska_date_raw(path: str | Path) -> bytes | None:
+    """Octets bruts de DateUTC (8) ou None s'il est absent ; lève OSError/MatroskaFormatError."""
+    st = os.stat(path)
+    if not stat.S_ISREG(st.st_mode):
+        raise _matroska_structure_error()
+    with open(path, "rb") as fh:
+        layout = _locate_info(fh, st.st_size)
+        date_elem = _single_date(fh, _children(fh, layout.info))
+        if date_elem is None:
+            return None
+        return _read_exact(fh, date_elem.payload_pos, 8)
+
+
+def matroska_date_raw_hex(path: str | Path) -> str | None:
+    """Date UTC d'origine en hexadécimal pour une annulation fidèle, ou None si absente/illisible."""
+    try:
+        raw = read_matroska_date_raw(path)
+    except (OSError, ValueError) as exc:
+        _log.debug("Date WebM/Matroska non lue (%s) : %s", path, exc)
+        return None
+    return raw.hex() if raw is not None else None
+
+
+def _seekhead_info_entries(fh, layout: _MatroskaInfoLayout
+                           ) -> list[tuple[_EbmlElement, _EbmlElement | None, list[_EbmlElement]]]:
+    """SeekHead, CRC-32 éventuel et SeekPosition pointant vers Info."""
+    entries: list[tuple[_EbmlElement, _EbmlElement | None, list[_EbmlElement]]] = []
+    pos = layout.segment.payload_pos
+    end = layout.segment_end
+    while pos < end:
+        elem = _read_element(fh, pos, end)
+        if elem.id == _SEEKHEAD_ID:
+            if elem.size is None or elem.end is None:
+                raise _matroska_structure_error()
+            children = _children(fh, elem)
+            crc = _crc_child(children)
+            positions: list[_EbmlElement] = []
+            for seek in children:
+                if seek.id in (_VOID_ID, _CRC32_ID):
+                    continue
+                if seek.id != _SEEK_ID:
+                    raise _matroska_structure_error()
+                seek_id = None
+                seek_pos = None
+                for sub in _children(fh, seek):
+                    if sub.id == _VOID_ID:
+                        continue
+                    if sub.id == _CRC32_ID:
+                        raise _matroska_structure_error()
+                    if sub.id == _SEEKID_ID:
+                        if sub.size is None or not 1 <= sub.size <= 4:
+                            raise _matroska_structure_error()
+                        seek_id = int.from_bytes(_read_exact(fh, sub.payload_pos, sub.size), "big")
+                    elif sub.id == _SEEKPOS_ID:
+                        if sub.size is None or not 1 <= sub.size <= 8:
+                            raise _matroska_structure_error()
+                        seek_pos = sub
+                    else:
+                        raise _matroska_structure_error()
+                if seek_id == _INFO_ID:
+                    if seek_pos is None:
+                        raise _matroska_structure_error()
+                    positions.append(seek_pos)
+            if positions:
+                entries.append((elem, crc, positions))
+        if elem.size is None or elem.end is None:
+            raise _matroska_structure_error()     # scan complet impossible : pas de décalage sûr
+        pos = elem.end
+    return entries
+
+
+def _seekhead_info_patches(fh, layout: _MatroskaInfoLayout,
+                           new_relative: int) -> list[tuple[int, bytes]]:
+    patches: list[tuple[int, bytes]] = []
+    for seekhead, crc, positions in _seekhead_info_entries(fh, layout):
+        local: list[tuple[int, bytes]] = []
+        seen: set[int] = set()
+        for seek_pos in positions:
+            width = seek_pos.size
+            if width is None or new_relative < 0 or new_relative >= (1 << (8 * width)):
+                raise _matroska_structure_error()
+            if seek_pos.payload_pos not in seen:
+                seen.add(seek_pos.payload_pos)
+                local.append((seek_pos.payload_pos, new_relative.to_bytes(width, "big")))
+        if crc is not None:
+            if seekhead.size is None or seekhead.end is None or seekhead.size > _MATROSKA_BLOCK_MAX:
+                raise _matroska_structure_error()
+            payload = bytearray(_read_exact(fh, seekhead.payload_pos, seekhead.size))
+            for offset, data in local:
+                rel = offset - seekhead.payload_pos
+                if rel < 0 or rel + len(data) > len(payload):
+                    raise _matroska_structure_error()
+                payload[rel:rel + len(data)] = data
+            local.append((crc.payload_pos, _crc_bytes(fh, seekhead, bytes(payload), crc)))
+        patches.extend(local)
+    return patches
+
+
+def _insertion_patches(fh, layout: _MatroskaInfoLayout, children: list[_EbmlElement],
+                       payload: bytes) -> tuple[list[tuple[int, bytes]], int | None]:
+    info = layout.info
+    if info.size is None or info.end is None:
+        raise _matroska_structure_error()
+    date_element = _DATEUTC_HEADER + payload
+    date_element_12 = b"\x44\x61" + _encode_vint(8, 2) + payload
+
+    def extra_for_void(total: int) -> tuple[bytes, bytes] | None:
+        """(remplacement, élément DateUTC) pour une place libre, ou None si impossible."""
+        if total < _DATEUTC_LEN:
+            return None
+        if total == _DATEUTC_LEN + 1:                 # 12 octets : en-tête de taille VINT 2
+            return date_element_12, date_element_12
+        rest = total - _DATEUTC_LEN
+        if rest == 0:
+            return date_element, date_element
+        if rest < 2:
+            return None
+        return date_element + _void_bytes(rest), date_element
+
+    for child in children:                           # place libre déjà dans Info
+        if child.id == _VOID_ID and child.size is not None and child.end is not None:
+            result = extra_for_void(child.end - child.header_pos)
+            if result is not None:
+                replacement, _date_bytes = result
+                local = [(child.header_pos, replacement)]
+                return local + _info_crc_patches(fh, info, children, local), None
+
+    following = layout.following                     # Void juste après Info : Info s'y étend
+    if (following is not None and following.id == _VOID_ID
+            and following.size is not None and following.end is not None):
+        result = extra_for_void(following.end - following.header_pos)
+        if result is not None:
+            replacement, date_bytes = result
+            new_size = info.size + len(date_bytes)
+            size_field = _encode_vint(new_size, info.size_len)
+            patches = [(info.header_pos + info.id_len, size_field), (info.end, replacement)]
+            return patches + _info_crc_patches(fh, info, children, [], extra=date_bytes), None
+
+    previous = layout.previous                       # Void juste avant Info : Info recule de la taille de DateUTC
+    if (previous is not None and previous.id == _VOID_ID
+            and previous.size is not None and previous.end is not None):
+        void_total = previous.end - previous.header_pos
+        date_bytes = date_element_12 if void_total == _DATEUTC_LEN + 1 else date_element
+        rest = void_total - len(date_bytes)
+        if rest == 0 or rest >= 2:
+            block_len = void_total + (info.end - info.header_pos)
+            if block_len > _MATROSKA_BLOCK_MAX:
+                raise _matroska_structure_error()
+            new_void = _void_bytes(rest) if rest else b""
+            id_bytes = _read_exact(fh, info.header_pos, info.id_len)
+            info_payload = bytearray(_read_exact(fh, info.payload_pos, info.size))
+            info_payload.extend(date_bytes)
+            crc = _crc_child(children)
+            if crc is not None:
+                rel = crc.payload_pos - info.payload_pos
+                info_payload[rel:rel + 4] = _crc_bytes(fh, info, bytes(info_payload), crc)
+            new_size = info.size + len(date_bytes)
+            size_field = _encode_vint(new_size, info.size_len)
+            new_info = id_bytes + size_field + bytes(info_payload)
+            new_block = new_void + new_info
+            if len(new_block) != block_len:
+                raise _matroska_structure_error()
+            new_info_pos = previous.header_pos + len(new_void)
+            new_relative = new_info_pos - layout.segment.payload_pos
+            patches = [(previous.header_pos, new_block),
+                       *_seekhead_info_patches(fh, layout, new_relative)]
+            return patches, new_info_pos
+
+    raise MatroskaFormatError(QCoreApplication.translate(
+        "TagsEngine",
+        "date WebM / Matroska absente et aucune place libre : ajout impossible sans réécrire le fichier."))
+
+
+def _write_patches(fh, patches: list[tuple[int, bytes]],
+                   check: Callable[[], None] | None = None) -> list[tuple[int, bytes]]:
+    ordered = sorted(patches, key=lambda item: item[0])
+    last_end = -1
+    for offset, data in ordered:
+        if offset < 0 or not data or offset < last_end:
+            raise _matroska_structure_error()
+        last_end = offset + len(data)
+    originals: list[tuple[int, bytes]] = []
+    for offset, data in ordered:
+        if check is not None:
+            check()
+        originals.append((offset, _read_exact(fh, offset, len(data))))
+    if check is not None:
+        check()
+    try:
+        for offset, data in ordered:
+            fh.seek(offset)
+            if fh.write(data) != len(data):
+                raise OSError("écriture incomplète")
+        fh.flush()
+        os.fsync(fh.fileno())
+    except OSError:
+        try:
+            _restore_patches(fh, originals)
+        except OSError as restore_exc:
+            _log.warning("Restauration WebM/Matroska après échec impossible : %s", restore_exc)
+        raise
+    return originals
+
+
+def _restore_patches(fh, originals: list[tuple[int, bytes]]) -> None:
+    for offset, data in originals:
+        fh.seek(offset)
+        if fh.write(data) != len(data):
+            raise OSError("restauration incomplète")
+    fh.flush()
+    os.fsync(fh.fileno())
+
+
+def _crc_valid(fh, parent: _EbmlElement, children: list[_EbmlElement] | None = None) -> bool:
+    if parent.size is None or parent.end is None:
+        return False
+    kids = children if children is not None else _children(fh, parent)
+    crc = _crc_child(kids)
+    if crc is None:
+        return True
+    if parent.size > _MATROSKA_BLOCK_MAX:
+        return False
+    payload = _read_exact(fh, parent.payload_pos, parent.size)
+    return _crc_bytes(fh, parent, payload, crc) == _read_exact(fh, crc.payload_pos, 4)
+
+
+def _verify_matroska_date(fh, file_size: int, expected: bytes | None,
+                          expected_info_pos: int | None) -> bool:
+    try:
+        layout = _locate_info(fh, file_size)
+        info_children = _children(fh, layout.info)
+        date_elem = _single_date(fh, info_children)
+        if not _crc_valid(fh, layout.info, info_children):
+            return False
+        if expected is None:
+            if date_elem is not None:
+                return False
+        elif date_elem is None or _read_exact(fh, date_elem.payload_pos, 8) != expected:
+            return False
+        if expected_info_pos is not None:
+            if layout.info.header_pos != expected_info_pos:
+                return False
+            relative = layout.info.header_pos - layout.segment.payload_pos
+            for seekhead, _crc, positions in _seekhead_info_entries(fh, layout):
+                if not _crc_valid(fh, seekhead):
+                    return False
+                for seek_pos in positions:
+                    width = seek_pos.size or 0
+                    if int.from_bytes(_read_exact(fh, seek_pos.payload_pos, width), "big") != relative:
+                        return False
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def _matroska_backup(path: Path, check: Callable[[], None] | None = None) -> tuple[bool, str]:
+    original = Path(f"{path}_original")
+    try:
+        copy_backup_exclusive(path, original, check=check)
+        return True, ""
+    except FileExistsError:
+        try:
+            st = original.lstat()
+        except OSError:
+            st = None
+        if st is None or not stat.S_ISREG(st.st_mode):
+            return False, "sauvegarde « _original » existante non ordinaire : aucune écriture."
+        return True, "copie « _original » existante conservée : état actuel non sauvegardé"
+    except OSError as exc:
+        return False, f"sauvegarde « _original » impossible ({exc}) : aucune écriture."
+
+
+def write_matroska_date(path: str | Path, value: str | None, *, backup: bool = False,
+                        raw_bytes: bytes | None = None,
+                        check: Callable[[], None] | None = None) -> tuple[bool, str]:
+    """Écrit (``value``) ou retire (``None``) DateUTC dans un vrai WebM/MKV, sans décalage.
+
+    La modification est minimale (8 octets, ou un Void de même taille), vérifiée par relecture
+    puis annulée en cas d'écart. Aucun autre octet du média n'est déplacé, sauf l'ajout
+    éventuel de DateUTC dans une place Void déjà libre (décalages SeekHead corrigés et vérifiés).
+    """
+    payload: bytes | None
+    if value is None:
+        payload = None
+    elif raw_bytes is not None:
+        if len(raw_bytes) != 8:
+            return False, QCoreApplication.translate("TagsEngine", "Date WebM / Matroska invalide.")
+        payload = bytes(raw_bytes)
+    else:
+        try:
+            payload = encode_matroska_date(value)
+        except ValueError as exc:
+            return False, str(exc)
+    flags = os.O_RDWR | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(os.fspath(path), flags)
+    except OSError as exc:
+        return False, f"ouverture en écriture impossible : {exc}"
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            return False, "Lien symbolique ou fichier spécial refusé : aucune écriture."
+        file_size = st.st_size
+        with os.fdopen(fd, "r+b") as fh:
+            fd = -1
+            layout = _locate_info(fh, file_size)
+            children = _children(fh, layout.info)
+            date_elem = _single_date(fh, children)
+            if payload is None:
+                if date_elem is None:
+                    return True, ""
+                total = (date_elem.end or date_elem.payload_pos) - date_elem.header_pos
+                local = [(date_elem.header_pos, _void_bytes(total))]
+                patches = local + _info_crc_patches(fh, layout.info, children, local)
+                expected: bytes | None = None
+                new_info_pos = None
+            elif date_elem is not None:
+                local = [(date_elem.payload_pos, payload)]
+                patches = local + _info_crc_patches(fh, layout.info, children, local)
+                expected = payload
+                new_info_pos = None
+            else:
+                patches, new_info_pos = _insertion_patches(fh, layout, children, payload)
+                expected = payload
+            backup_note = ""
+            if backup:
+                ok_backup, detail = _matroska_backup(Path(path), check=check)
+                if not ok_backup:
+                    return False, detail
+                backup_note = detail
+            if check is not None:
+                check()
+            try:
+                originals = _write_patches(fh, patches, check=check)
+            except OSError as exc:
+                return False, f"écriture WebM / Matroska impossible : {exc}"
+            if not _verify_matroska_date(fh, file_size, expected, new_info_pos):
+                try:
+                    _restore_patches(fh, originals)
+                except OSError as exc:
+                    return False, f"vérification après écriture impossible et restauration de secours impossible : {exc}"
+                return False, QCoreApplication.translate(
+                    "TagsEngine", "vérification après écriture impossible : modification annulée.")
+            return True, backup_note
+    except MatroskaFormatError as exc:
+        return False, str(exc)
+    except OSError as exc:
+        return False, f"écriture WebM / Matroska impossible : {exc}"
+    finally:
+        if fd != -1:
+            try:
+                os.close(fd)
+            except OSError as exc:
+                _log.debug("Descripteur WebM/Matroska non fermé : %s", exc)
+
+
+def matroska_date_operation(path: str | Path,
+                           changes: Iterable[TagChange]) -> tuple[str, str] | None:
+    """Opération DateUTC canonique pour un WebM/MKV, ou None pour un autre format."""
+    if not can_edit_matroska_dates(path):
+        return None
+    items = list(changes)
+    refusal = _matroska_date_changes_refusal(items)
+    if refusal is not None:
+        raise ValueError(refusal)
+    for ch in items:
+        low = ch.tag.strip().lower()
+        if low in _MATROSKA_DATE_CANONICAL:
+            return ("set", ch.value) if ch.op == "set" else ("delete", "")
+    raise ValueError(QCoreApplication.translate(
+        "TagsEngine", "Seule la date de prise de vue est modifiable dans un fichier WebM / Matroska."))
+
+
 # ── Lecture ──────────────────────────────────────────────────────────────────
 _ENTRY_CACHE_MAX_VALUE = 256
 
 
-def parse_entries(record: dict, *, cache: dict[tuple[str, str, str, tuple[str, ...]], TagEntry] | None = None
+def _record_is_matroska(record: dict) -> bool:
+    ftype = str(record.get("File:FileType") or "").strip().lower()
+    fext = str(record.get("File:FileTypeExtension") or "").strip().lower().lstrip(".")
+    return ftype in ("webm", "matroska") or fext in ("webm", "mkv")
+
+
+def parse_entries(record: dict, *,
+                  cache: dict[tuple[str, str, str, tuple[str, ...], bool], TagEntry] | None = None
                   ) -> list[TagEntry]:
     """Transforme un enregistrement JSON d'ExifTool (-G1) en liste de TagEntry.
 
@@ -439,6 +1135,7 @@ def parse_entries(record: dict, *, cache: dict[tuple[str, str, str, tuple[str, .
     sans conserver les valeurs longues ni les groupes File/System propres à chaque fichier.
     """
     out: list[TagEntry] = []
+    matroska = _record_is_matroska(record)
     for key, val in record.items():
         if key == "SourceFile":
             continue
@@ -448,16 +1145,20 @@ def parse_entries(record: dict, *, cache: dict[tuple[str, str, str, tuple[str, .
         group = sys.intern(group)
         if name.endswith(")"):
             name = _DUP_SUFFIX.sub("", name)
+        if matroska and _is_matroska_date_entry(group, name):
+            name = "DateTimeOriginal"
         name = sys.intern(name)
         text = value_text(val)
         items = tuple(value_text(x) for x in val) if isinstance(val, list) else ()
-        writable = is_group_editable(group) and not text.startswith(BINARY_PREFIX)
+        writable = bool(not text.startswith(BINARY_PREFIX) and (
+            _is_matroska_date_entry(group, name) if matroska
+            else is_group_editable(group)))
         structured = val if is_structured_value(val) else None
         cache_key = None
         if (cache is not None and structured is None
                 and group.lower() not in ("file", "system")
                 and len(text) <= _ENTRY_CACHE_MAX_VALUE and len(items) <= 32):
-            cache_key = (group, name, text, items)
+            cache_key = (group, name, text, items, writable)
             cached = cache.get(cache_key)
             if cached is not None:
                 out.append(cached)
@@ -808,8 +1509,16 @@ def _gps_extra_deletes(entries: Iterable[TagEntry] | None, qt: bool) -> list[Tag
 
 def resolve_changes(path_or_ext: str | Path, changes: Iterable[TagChange],
                     entries: Iterable[TagEntry] | None = None) -> list[TagChange]:
-    """Adapte les modifications « virtuelles » au format du fichier (GPS image ou QuickTime)."""
+    """Adapte les modifications « virtuelles » au format du fichier (GPS, QuickTime, WebM/MKV)."""
     changes = list(changes)
+    if not changes:
+        return []
+    if effective_extension(path_or_ext) in MATROSKA_EXTENSIONS:
+        refusal = _matroska_date_changes_refusal(changes)
+        if refusal is not None:
+            raise ValueError(refusal)
+        return [TagChange(ch.op, MATROSKA_DATE_ENTRY, ch.value)
+                for ch in changes if ch.tag.strip().lower() in _MATROSKA_DATE_CANONICAL][:1]
     qt = effective_extension(path_or_ext) in QT_EXTENSIONS
     out: list[TagChange] = []
     for ch in changes:
@@ -888,7 +1597,7 @@ def validate_changes(changes: Iterable[TagChange]) -> list[str]:
                 "TagsEngine", "Nom de tag invalide : {tag}.").format(tag=repr(ch.tag)))
         elif ":" in ch.tag:
             r = group_refusal(ch.tag.split(":", 1)[0])
-            if r:
+            if r and not _is_matroska_date_tag(ch.tag):
                 msgs.append(r)
     return list(dict.fromkeys(msgs))
 
@@ -1033,6 +1742,8 @@ def _entry_matcher(entries: Iterable[TagEntry]):
             return list(by_name.get(text, ()))
         if name == "all":
             return [entry for entry in items if _group_matches(entry.group, group)]
+        if group == "info" and name in _MATROSKA_DATE_NAMES:
+            return [entry for entry in items if _is_matroska_date_entry(entry.group, entry.name)]
         return list(by_group_name.get((group, name), ()))
 
     return items, match

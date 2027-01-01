@@ -602,6 +602,8 @@ class TagsWindow(ModuleWindow):
 
     def _file_row(self, ft: eng.FileTags) -> dict:
         refus = eng.write_refusal(ft.path)
+        if refus and eng.can_edit_matroska_dates(ft.path):
+            refus = None
         row = {"name": ft.path.name, "type": ft.path.suffix.upper().lstrip(".") or "—",
                "size": format_size(ft.size), "_sort_size": ft.size,
                "tags": str(len(ft.entries)), "_sort_tags": len(ft.entries),
@@ -703,10 +705,15 @@ class TagsWindow(ModuleWindow):
         return [self._files[row] for row in self._files_table.selected_rows()
                 if 0 <= row < len(self._files)]
 
-    def _preset_targets(self) -> list[eng.FileTags]:
-        """Fichiers sélectionnés que l'on peut réellement modifier."""
-        return [ft for ft in self._selected_files()
-                if not ft.error and eng.write_refusal(ft.path) is None]
+    def _preset_targets(self, changes: list[eng.TagChange] | None = None) -> list[eng.FileTags]:
+        """Fichiers sélectionnés que l'on peut réellement modifier pour ces changements."""
+        selected = self._selected_files()
+        if changes is None:
+            return [ft for ft in selected
+                    if not ft.error and (eng.write_refusal(ft.path) is None
+                                         or eng.can_edit_matroska_dates(ft.path))]
+        return [ft for ft in selected
+                if not ft.error and eng.write_changes_refusal(ft.path, changes) is None]
 
     def _selection_matches_pending(self, targets: list[eng.FileTags] | None = None, *,
                                    cached_pending_keys: bool = False) -> bool:
@@ -744,12 +751,12 @@ class TagsWindow(ModuleWindow):
         targets = self._preset_targets() if idle else []
         if targets and not self._selection_matches_pending(targets, cached_pending_keys=True):
             targets = []
-        can_edit = bool(targets)
-        can_delete_gps = any(eng.has_gps_data(ft.entries) for ft in targets)
-        can_delete_metadata = any(eng.has_editable_metadata(ft.entries) for ft in targets)
+        normal = [ft for ft in targets if not eng.can_edit_matroska_dates(ft.path)]
+        can_delete_gps = any(eng.has_gps_data(ft.entries) for ft in normal)
+        can_delete_metadata = any(eng.has_editable_metadata(ft.entries) for ft in normal)
         for button, available in zip(
                 self._preset_btns,
-                (can_delete_gps, can_delete_metadata, can_edit, can_edit), strict=False):
+                (can_delete_gps, can_delete_metadata, bool(targets), bool(normal)), strict=False):
             set_action_available(button, available)
 
     def _on_busy_changed(self, busy: bool) -> None:
@@ -788,17 +795,20 @@ class TagsWindow(ModuleWindow):
                 index = self._index.get(eng.path_key(path))
                 if index is not None and self._files[index].error:
                     return False
-            return eng.write_refusal(path) is None
+            return eng.write_changes_refusal(path, self._pending) is None
 
         paths = self._pending_targets or (
             self._files[row].path for row in self._files_table.selected_rows()
             if 0 <= row < len(self._files))
         self.set_run_enabled(any(map(writable, paths)))
 
-    def _current_refusal(self) -> str | None:
+    def _current_refusal(self, changes: list[eng.TagChange] | None = None) -> str | None:
         if self._current_index is None:
             return self.tr("Aucun fichier sélectionné.")
-        return eng.write_refusal(self._files[self._current_index].path)
+        path = self._files[self._current_index].path
+        if changes is None:
+            return eng.write_refusal(path)
+        return eng.write_changes_refusal(path, changes)
 
     # ── Édition d'un tag ─────────────────────────────────────────────────
     def _edit_selected(self) -> None:
@@ -821,7 +831,8 @@ class TagsWindow(ModuleWindow):
         if self.is_busy() or not (0 <= index < len(self._current_entries)):
             return
         entry = self._current_entries[index]
-        reason = eng.entry_refusal(entry) or self._current_refusal()
+        reason = (eng.entry_refusal(entry)
+                  or self._current_refusal([eng.TagChange("set", entry.full_name, "")]))
         if reason:
             plain_message(self, QMessageBox.Icon.Warning, self.tr("Modification refusée"), reason)
             self.log_panel.append_log("WARN", f"{entry.full_name} : {reason}")
@@ -859,12 +870,6 @@ class TagsWindow(ModuleWindow):
     def _delete_selected_tags(self) -> None:
         if self.is_busy():
             return
-        reason = self._current_refusal()
-        if reason:
-            plain_message(self, QMessageBox.Icon.Warning, self.tr("Suppression refusée"), reason)
-            return
-        if self._refuse_pending_mismatch():
-            return
         changes, refused = [], 0
         for i in self._meta.selected_rows():
             if not (0 <= i < len(self._current_entries)):
@@ -874,6 +879,13 @@ class TagsWindow(ModuleWindow):
                 refused += 1
             else:
                 changes.append(eng.TagChange("delete", e.full_name))
+        if changes:
+            reason = self._current_refusal(changes)
+            if reason:
+                plain_message(self, QMessageBox.Icon.Warning, self.tr("Suppression refusée"), reason)
+                return
+        if self._refuse_pending_mismatch():
+            return
         if refused:
             plain_message(
                 self, QMessageBox.Icon.Warning, self.tr("Suppression refusée"),
@@ -889,7 +901,7 @@ class TagsWindow(ModuleWindow):
             return
         if self._refuse_pending_mismatch():
             return
-        targets = tuple(ft.path for ft in self._preset_targets())
+        targets = tuple(ft.path for ft in self._preset_targets(changes))
         if not targets:
             msg = self.tr("Aucun fichier modifiable sélectionné pour ces modifications.")
             plain_message(self, QMessageBox.Icon.Warning, self.tr("Aucun fichier cible"), msg)
@@ -991,7 +1003,7 @@ class TagsWindow(ModuleWindow):
             for path in self._pending_targets:
                 index = self._index.get(eng.path_key(path))
                 ft = self._files[index] if index is not None else None
-                if (ft is not None and ft.error) or eng.write_refusal(path) is not None:
+                if (ft is not None and ft.error) or eng.write_changes_refusal(path, self._pending) is not None:
                     ignored.append(path)
                 else:
                     targets.append(path)
@@ -1000,8 +1012,10 @@ class TagsWindow(ModuleWindow):
         # on reprend la sélection courante et on la fige comme cible.
         selected = [self._files[row] for row in self._files_table.selected_rows()
                     if 0 <= row < len(self._files)]
-        targets = [ft.path for ft in selected if not ft.error and eng.write_refusal(ft.path) is None]
-        ignored = [ft.path for ft in selected if ft.error or eng.write_refusal(ft.path) is not None]
+        targets = [ft.path for ft in selected
+                   if not ft.error and eng.write_changes_refusal(ft.path, self._pending) is None]
+        ignored = [ft.path for ft in selected
+                   if ft.error or eng.write_changes_refusal(ft.path, self._pending) is not None]
         return targets, ignored
 
     def on_run(self) -> None:
@@ -1023,7 +1037,7 @@ class TagsWindow(ModuleWindow):
         if not self._pending_targets and targets:
             self._pending_targets = tuple(targets)
         if not targets:
-            detail = eng.write_refusal(ignored[0]) if ignored else ""
+            detail = eng.write_changes_refusal(ignored[0], self._pending) if ignored else ""
             if not detail and ignored:
                 index = self._index.get(eng.path_key(ignored[0]))
                 ft = self._files[index] if index is not None else None

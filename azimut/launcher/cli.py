@@ -5,6 +5,7 @@ import os
 import re
 import sys
 import time
+from contextlib import suppress
 from pathlib import Path
 
 from azimut import APP_NAME, __version__
@@ -14,6 +15,13 @@ from azimut.launcher import registry
 log = get_logger(__name__)
 
 _PROG = "azimut-launcher"  # argv[0] factice : jamais un chemin existant
+
+# Verrou d'instance tenu par ce processus (Atlas ou module), pour pouvoir le libérer
+# avant de lancer une nouvelle version lors d'une mise à jour.
+_current_lock = None
+
+_UPDATE_READY_OK = b"ready"
+_UPDATE_READY_FAILED = b"failed"
 
 AIDE = """Usage :
   python main.py                       ouvre Azimut
@@ -366,6 +374,7 @@ def _acquire_instance_lock():
     Retourne ``(verrou, True)`` si le verrou est pris ou indisponible sans bloquer,
     ``(None, False)`` si une autre instance d'Azimut le tient déjà.
     """
+    global _current_lock
     try:
         from PySide6.QtCore import QLockFile
         from azimut.core.paths import user_cache_dir
@@ -373,6 +382,7 @@ def _acquire_instance_lock():
         lock = QLockFile(str(user_cache_dir() / "azimut.lock"))
         if not lock.tryLock(100):
             return None, False
+        _current_lock = lock
         return lock, True
     except Exception:
         log.exception("Verrou d'instance indisponible ; poursuite sans verrou")
@@ -380,12 +390,95 @@ def _acquire_instance_lock():
 
 
 def _release_instance_lock(lock) -> None:
+    global _current_lock
     if lock is None:
         return
+    if lock is _current_lock:
+        _current_lock = None
     try:
         lock.unlock()
     except Exception:
         log.debug("Verrou d'instance non libéré", exc_info=True)
+
+
+def release_current_instance_lock() -> bool:
+    """Libère le verrou d'instance de ce processus avant de lancer une nouvelle version.
+
+    Retourne True si un verrou a été libéré, False s'il n'y avait rien à libérer.
+    """
+    global _current_lock
+    lock = _current_lock
+    _current_lock = None
+    if lock is None:
+        return False
+    try:
+        lock.unlock()
+        return True
+    except Exception:
+        log.debug("Verrou d'instance non libéré avant la relance", exc_info=True)
+        return False
+
+
+def _notify_update_ready(path: Path | None, status: str = "ready") -> None:
+    """Écrit le marqueur qui permet à l'ancienne fenêtre de se fermer.
+
+    Création exclusive : jamais d'écrasement d'un fichier existant, même si l'option
+    interne ``--update-ready`` est lancée à la main. Un échec reste sans conséquence.
+    """
+    if path is None:
+        return
+    try:
+        marker = Path(path)
+        if not marker.is_absolute() or "\x00" in str(marker):
+            return
+    except (TypeError, ValueError):
+        return
+    payload = _UPDATE_READY_FAILED if status != "ready" else _UPDATE_READY_OK
+    flags = (os.O_WRONLY | os.O_CREAT | os.O_EXCL
+             | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0))
+    try:
+        fd = os.open(marker, flags, 0o600)
+    except OSError:
+        return
+    try:
+        with suppress(OSError):
+            os.write(fd, payload)
+    finally:
+        os.close(fd)
+
+
+def reacquire_current_instance_lock() -> bool:
+    """Reprend le verrou d'instance après l'échec du lancement d'une nouvelle version."""
+    if _current_lock is not None:
+        return True
+    lock, acquired = _acquire_instance_lock()
+    return bool(acquired and lock is not None)
+
+
+def read_update_ready_marker(path: Path | None) -> str | None:
+    """Lit le marqueur de la nouvelle version : « ready », « failed » ou None.
+
+    Même contrat que ``_notify_update_ready`` : le marqueur est un petit fichier créé
+    dans un dossier privé ; un lien symbolique ou un contenu inattendu est ignoré.
+    """
+    if path is None:
+        return None
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    try:
+        fd = os.open(Path(path), flags)
+    except (OSError, TypeError, ValueError):
+        return None
+    try:
+        data = os.read(fd, 16)
+    except OSError:
+        return None
+    finally:
+        os.close(fd)
+    if data.startswith(_UPDATE_READY_OK):
+        return "ready"
+    if data.startswith(_UPDATE_READY_FAILED):
+        return "failed"
+    return None
 
 
 def _cmd_apply_package_update(args: list[str]) -> int:
@@ -571,7 +664,7 @@ def _report_already_running() -> None:
             log.debug("Message « déjà ouvert » non affiché : %s", exc)
 
 
-def _run_atlas(*, force_welcome: bool = False) -> int:
+def _run_atlas(*, force_welcome: bool = False, ready_file: Path | None = None) -> int:
     lock = None
     try:
         from azimut.core.prefs import Preferences
@@ -580,9 +673,17 @@ def _run_atlas(*, force_welcome: bool = False) -> int:
         # Une seule instance principale : deux fenêtres écrivent les mêmes préférences,
         # l'historique et les journaux, et peuvent se détruire mutuellement leurs fichiers.
         lock, acquired = _acquire_instance_lock()
+        if not acquired and ready_file is not None:
+            # Relance après mise à jour : l'ancien processus libère son verrou au moment
+            # de nous lancer ; on lui laisse le temps de le faire avant d'abandonner.
+            deadline = time.monotonic() + 5.0
+            while not acquired and time.monotonic() < deadline:
+                time.sleep(0.1)
+                lock, acquired = _acquire_instance_lock()
         if not acquired:
             log.warning("Azimut est déjà ouvert : nouveau lancement ignoré")
             _report_already_running()
+            _notify_update_ready(ready_file, "failed")
             return 0
         app = create_app([_PROG])
         # Avant la fenêtre principale : la langue et l'apparence choisies s'appliquent
@@ -593,24 +694,33 @@ def _run_atlas(*, force_welcome: bool = False) -> int:
             if show_welcome_if_needed(Preferences.instance(),
                                       force=force_welcome) is WelcomeOutcome.QUIT:
                 # Croix de la fenêtre sur l'accueil : l'utilisateur quitte Azimut.
+                _notify_update_ready(ready_file)
                 return 0
         except Exception:
             log.exception("Écran d'accueil impossible ; démarrage normal")
+        try:
+            from azimut.launcher.appimage_setup import propose_appimage_setup
+            propose_appimage_setup(Preferences.instance())
+        except Exception:
+            log.debug("Proposition d'installation de l'AppImage ignorée", exc_info=True)
         # Après create_app() et l'accueil : la langue définitive est installée avant
         # d'importer l'Atlas et les modules (les constantes traduites à l'import en dépendent).
         from azimut.launcher.atlas_window import AtlasWindow
         window = AtlasWindow()
         window.show()
+        _notify_update_ready(ready_file)
         code = int(app.exec())
         shutdown_ui(app, window)     # détruit réellement la fenêtre avant la fin de Python
         return code
     except Exception:
         log.exception("Échec du démarrage d'Azimut")
+        _notify_update_ready(ready_file, "failed")
         _write(sys.stderr, "Erreur : Azimut n'a pas pu démarrer (voir le journal).")
         return 1
     finally:
         if lock is not None:
             _release_instance_lock(lock)
+        release_current_instance_lock()
 
 
 def _run_module(module_id: str, paths: list[str]) -> int:
@@ -650,6 +760,13 @@ def main(argv: list[str] | None = None) -> int:
     if not args:
         return _run_atlas()
     first = args[0]
+    if first == "--update-ready":
+        if len(args) != 2:
+            return 2
+        ready = Path(args[1])
+        if not ready.is_absolute():
+            return 2
+        return _run_atlas(ready_file=ready)
     if first == "--welcome":
         return _run_atlas(force_welcome=True)
     if first in ("-h", "--help"):

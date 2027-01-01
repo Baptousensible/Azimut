@@ -6,12 +6,13 @@ l'autorisation administrateur de polkit (``pkexec``) : le mot de passe est deman
 fenêtre système, jamais écrit ni stocké par Azimut. Sans ``pkexec`` ou sans gestionnaire
 adapté, aucune commande n'est lancée et l'interface propose le repli manuel.
 
-Comme pour les autres remplacements, la commande d'installation n'est lancée qu'après la
-fermeture d'Azimut (processus d'aide de la ligne de commande) : les fichiers de
-l'application ne sont plus en cours d'utilisation quand le paquet est remplacé. En revanche,
-la désinstallation du paquet (``package_remove_command``) est lancée pendant que
-l'application tourne encore ; sous Linux, le gestionnaire remplace le paquet et l'exécutable
-en cours n'est réellement effacé qu'à la fermeture du processus.
+L'interface des mises à jour lance l'installation pendant qu'Azimut reste ouvert et affiche
+la progression ; l'ancienne fenêtre n'est fermée qu'une fois la nouvelle version affichée.
+Le processus d'aide de la ligne de commande (``--apply-package-update``) reste disponible
+pour lancer l'installation après la fermeture d'Azimut. La désinstallation du paquet
+(``package_remove_command``) est elle aussi lancée pendant que l'application tourne encore ;
+sous Linux, le gestionnaire remplace le paquet et l'exécutable en cours n'est réellement
+effacé qu'à la fermeture du processus.
 """
 from __future__ import annotations
 

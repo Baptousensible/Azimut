@@ -820,10 +820,11 @@ def test_card_cta_render_is_accented_when_enabled_and_muted_when_disabled(manage
     try:
         qt_app.processEvents()
         QTest.qWait(50)
-        rule = re.search(r'QFrame#ContentCard\[glass="true"\] QPushButton:enabled '
-                         r'\{ color: (#[0-9a-f]{6}); \}', build_qss(theme))
-        assert rule is not None
-        accent = QColor(rule.group(1))
+        rules = re.findall(r'QFrame#ContentCard\[glass="true"\] QPushButton:enabled '
+                           r'\{ color: (#[0-9a-f]{6}); \}',
+                           build_qss(theme, style=manager.style()))
+        assert rules
+        accent = QColor(rules[-1])
         muted = QColor(palette(theme)["muted"])
 
         def near_pixels(colour: QColor) -> int:

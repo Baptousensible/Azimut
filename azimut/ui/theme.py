@@ -1057,6 +1057,16 @@ QPushButton#AtlasPageButton:checked:enabled:hover { color: $focus; }
         # Le style Basic reste strictement le gabarit historique ; le relief doux
         # s'ajoute par-dessus, avec ses propres jetons dérivés de la palette.
         neu = neu_style(theme, high_contrast, kit)
+        # CTA des cartes en verre : la carte Neu est peinte avec les jetons de relief
+        # (et un voile de survol) ; ces fonds entrent dans le calcul pour garder 4,5:1
+        # sur la face réelle. La section Neu réécrit la règle de la feuille Basic.
+        hover_tint = p["text"] if theme == "light" else "#ffffff"
+        hover_alpha = (30 if theme == "light" else 34) / 255
+        card_backgrounds = [p["surface"], p["secondary"]]
+        for token_name in ("neu_top", "neu_base", "neu_bottom"):
+            card_backgrounds.append(neu[token_name])
+            card_backgrounds.append(_mix_hex(neu[token_name], hover_tint, hover_alpha))
+        mapping["card_cta"] = _readable_on_surfaces(p["focus"], *card_backgrounds)
         mapping.update(neu)
         neu_qss = _NEU_QSS.substitute(mapping)
         neu_qss += "\n" + _neu_kind_rules(p, g, neu, pad_v=pad_v, pad_h=pad_h)

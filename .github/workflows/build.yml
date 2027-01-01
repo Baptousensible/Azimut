@@ -611,70 +611,73 @@ jobs:
         run: |
           set -euo pipefail
           cat > notes.md <<'EOF'
-          ## Nouveautés de la 0.8.1
+          ## Nouveautés de la 0.8.2
 
-          ### Performance et réactivité
+          ### Mises à jour et installation
 
-          - **Convert** : préparation des lots et manifeste de reprise plus rapides (résolution
-            des chemins et contrôles de profils mis en cache, index de dossier réutilisé,
-            empreintes des sorties déjà converties mémorisées) ; manifeste compact et taille
-            bornée ; analyse des JSON Takeout et vérification des fichiers déjà au format avec
-            progression ; sondes FFprobe, vérification des médias et lecture des images menées
-            en parallèle, avec cache des sondes réussies ; emplacements Pillow limités et
-            attente annulable ; écriture HEIC sans PNG intermédiaire ; copie de repli vers un
-            fichier neutre annulable par blocs ; images informatives sans décodage lourd ;
-            progression mise à jour seulement quand le pourcentage change.
-          - **Dedup** : préhachage par lots dans l'extension native avec repli Python signalé
-            dans le journal, progression relayée et annulation ; empreintes de quarantaine
-            découpées par lots et bornées en octets ; état des fichiers revérifié avant
-            retrait ; appariement visuel des grands groupes par index de tranches ; inventaire
-            natif plus rapide (noms non UTF-8 filtrés).
-          - **Rename** : planification de l'annulation indexée par dossier, annulation pendant
-            la validation et le prépass, un seul relevé de fichier dans le cas nominal,
-            propagation des chaînes bloquées, synchronisations de dossiers regroupées par lot.
-          - **Scope** : audit plus rapide (empreintes BLAKE2b par lots natifs, gros fichiers
-            répartis sur le pool Python, entrelacement des deux côtés seulement sur volumes
-            distincts, empreintes visuelles décodées une fois par copie, présence de vidéos
-            calculée une fois, annulation dans les grands dossiers plats) ; arborescence plus
-            légère (chargement des fichiers par familles avec budget automatique de 2 000
-            fichiers, recherche et dépliage ciblés, F7) ; dossiers déposés résolus hors du fil
-            de l'interface, recalcul et rapports en arrière-plan ; journalisation des échecs
-            d'import, de recalcul et de copie ; bouton d'échange grisé tant que les deux
-            dossiers ne sont pas renseignés.
-          - **Tags et Takeout** : session ExifTool persistante par thread, délai adapté à la
-            taille de la cible, nettoyage des temporaires à l'annulation, lectures en
-            parallèle, sauvegardes par lien physique ou copie par blocs annulable, lots
-            d'annulation mis à jour en une passe par ancien lot ; Takeout précharge les JSON
-            du dossier, ne rescane plus les entrées à chaque champ, résout chaque chemin une
-            fois, regroupe les sélections en un seul signal, réutilise le rendu au changement
-            de filtre et affiche « Enregistrement de l'annulation… » avant d'enregistrer une
-            annulation.
-          - **Interface et socle** : aperçus plus fluides (lecture vidéo à 30 images/s,
-            orientations EXIF des images, second aperçu conservé au rafraîchissement,
-            libération des anciennes comparaisons Scope), curseur d'attente pendant les
-            opérations bloquantes, cache d'ombres borné en mémoire, écritures atomiques,
-            synchronisations de dossiers différées, verrouillage plus fin de l'historique et
-            du stockage, arrêt des processus sans attente inutile quand le tube est fermé.
-            L'extension native passe en API 2 : vérification régulière de l'annulation,
-            lectures par position et fenêtre bornée, orientation XMP/RAW et durée des médias
-            en parallèle.
+          - **Installation avec progression** : la boîte de mise à jour affiche l'étape en cours et sa
+            progression (copie, extraction, synchronisation, installation), calcul et affichage
+            pendant la vérification SHA-256. L'empreinte des archives AppImage et `.tar.gz` est
+            calculée en une seule passe pendant l'extraction, et les fichiers extraits sont
+            synchronisés en une fois sous Linux.
+          - **Redémarrage sans attente** : l'ancienne fenêtre reste ouverte jusqu'à ce que la nouvelle
+            version affiche sa fenêtre (`--update-ready`), avec libération du verrou d'instance ; si
+            la nouvelle version échoue, un message l'indique et l'ancienne reste disponible.
+          - **Paquets Linux `.deb` / `.rpm`** : l'installation se fait pendant qu'Azimut reste ouvert,
+            avec la progression et la fenêtre d'autorisation administrateur ; la nouvelle version
+            démarre et affiche sa fenêtre avant que l'ancienne ne se ferme.
+          - **AppImage** : au lancement, Azimut propose une fois de déplacer l'AppImage et son lien
+            fixe `Azimut.AppImage` dans `~/Applications` (créé si besoin) et de créer un raccourci sur
+            le Bureau. Un raccourci Azimut déjà présent est mis à jour au lieu d'être dupliqué ;
+            l'action reste disponible dans Préférences → Mises à jour. La désinstallation retire le
+            raccourci et l'icône créés par Azimut (un raccourci ou une icône modifiés par
+            l'utilisateur sont conservés). Une AppImage rangée dans `~/Applications` conserve son
+            lien fixe et son raccourci après chaque mise à jour.
+
+          ### Tags
+
+          - **Dates WebM / Matroska** : la date des vidéos WebM/MKV (`Info:DateTimeOriginal`) est
+            modifiable sur place, avec sauvegarde `_original` optionnelle et annulation. Seuls les
+            octets utiles sont réécrits (date ou Void de remplacement) : la taille du fichier et les
+            décalages des clusters, pistes et cues restent identiques. Les CRC-32 (Info et SeekHead)
+            et le SeekHead sont mis à jour ; l'ajout d'une date absente n'utilise qu'une place libre
+            existante, sinon il est refusé proprement. La date est vérifiée après écriture, avec
+            retour arrière en cas d'échec. Seule la date est modifiable dans un WebM/MKV ; GPS et
+            autres tags sont refusés.
+
+          ### Convert
+
+          - **Passer en mono repensé** : l'analyse du son couvre désormais les vidéos et les audios ;
+            si un fichier a un son sur un seul côté (droite ou gauche), toute sa piste audio passe en
+            mono (deux canaux identiques pour les sorties WebM) au lieu de recentrer seulement
+            certains passages. Un fichier est retenu si un passage unilatéral dure au moins la moitié
+            de sa durée audible (hors silences), borné entre 10 s et 20 s sans dépasser cette durée
+            audible, et si ces passages couvrent au moins la moitié de la durée audible ; un passage
+            de 10 min reste détecté même s'il est minoritaire, tandis qu'une longue vidéo stéréo avec
+            un court passage panné reste intacte. Le côté faible peut contenir un bruit de fond
+            jusqu'à -35 dBFS et rester 20 dB sous l'autre voie, celle-ci devant rester audible ; des
+            passages séparés par du vrai stéréo ne se cumulent pas. Le mélange en mono est pondéré
+            selon l'énergie mesurée de chaque voie (0,5 / 0,5 pour un stéréo équilibré) pour garder
+            le niveau de la voie active. Le marquage « Mono » s'applique aux vidéos et aux audios ;
+            les sorties déjà converties avec l'ancien downmix fixe sont refaites.
 
           ### Interface et apparence
 
-          - **Aide en infobulle** : le bouton « Aide » d'un module ouvre une carte flottante
-            ancrée sous le bouton, dans la fenêtre, au lieu d'une boîte de dialogue. La carte
-            reste devant le contenu, défile si la liste des raccourcis est longue et se
-            referme par sa croix ou par un nouveau clic sur « Aide ». Le bouton des Conseils
-            ferme la carte et ouvre la section demandée.
-          - **Neumorphism par défaut** : le style Neumorphism devient le style par défaut ; le
-            style Basic reste disponible dans Préférences → Apparence. Un réglage inconnu
-            revient au style par défaut. En contraste élevé, les bords et contours des
-            contrôles sont renforcés.
-          - **Accueil** : le pictogramme des outils est affiché seul, sans tuile de fond, et
-            garde le même ancrage dans l'en-tête.
-          - **Tableaux** : les en-têtes de groupe Dedup occupent toute la largeur, « Tout
-            supprimer » marque aussi un groupe jamais ouvert, et une correction d'en-tête
-            s'applique à tout le groupe même si des tranches restent à charger.
+          - **Neumorphism** : la face des cartes en verre et des notifications occupe tout le gabarit,
+            comme le style Basic ; elle n'est plus rétrécie par une bande d'ombre intérieure.
+            Le relief intérieur utilise des dégradés bornés pour que le texte atténué garde 4,5:1,
+            et les boutons d'action des cartes en verre sont calculés sur les fonds Neu, voile de
+            survol compris, pour garder le même contraste.
+          - **Préférences** : les sélecteurs de la page Apparence (thème, kit de couleurs, style,
+            taille du texte, icônes, sélection de ligne) sont des boutons segmentés avec leur
+            libellé au-dessus ; le sélecteur d'icônes de l'accueil passe aussi en boutons segmentés.
+            Un libellé trop long dans un contrôle segmenté étroit est tronqué avec « … » au lieu
+            d'élargir la page.
+          - **Bouton à maintien** : relâcher avant la fin annule et ramène la progression à zéro
+            avec une animation (immédiate avec « Réduire les animations »).
+          - **Aperçu** : le README présente trois planches de captures (les cinq kits de couleurs en
+            accueil et en Préférences, les styles Basic et Neumorphism, en clair et en sombre),
+            générées hors écran par `python tools/make_screenshots.py`.
 
           ## Téléchargements
 

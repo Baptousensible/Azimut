@@ -9,7 +9,7 @@ import re
 
 import pytest
 from PySide6.QtCore import QPoint, QRectF, Qt
-from PySide6.QtGui import QBrush, QColor, QImage, QPainter
+from PySide6.QtGui import QBrush, QColor, QFont, QImage, QPainter
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QLabel, QLineEdit, QPushButton, QSlider, QSpinBox,
@@ -26,8 +26,8 @@ from azimut.ui.appearance_preview import AppearancePreview
 from azimut.ui.controls import CountdownButton, HoldConfirmButton, SegmentedControl, ValueBubble
 from azimut.ui.preferences_dialog import PreferencesPage
 from azimut.ui.theme import (
-    ThemeManager, action_color, build_qss, contrast_ratio, glass_style, ink_on, neu_style,
-    palette, style_display_name, token,
+    ZOOM_STEPS, ThemeManager, action_color, build_qss, contrast_ratio, glass_style, ink_on,
+    neu_style, palette, style_display_name, token,
 )
 from azimut.ui.widgets import Card, DropZone, PathDropZone
 
@@ -878,6 +878,312 @@ def test_neu_card_renders_a_raised_surface(manager, qt_app):
     assert bytes(neu.constBits()) != bytes(basic.constBits())
     center = neu.pixelColor(neu.width() // 2, neu.height() // 2)
     assert center.alpha() == 255
+
+
+@pytest.mark.parametrize("theme", THEMES)
+def test_neu_card_face_fills_the_widget_footprint(manager, qt_app, theme):
+    """La face Neu occupe tout le gabarit : carte et texte gardent les marges Basic."""
+    manager.set_theme(theme)
+    manager.apply(qt_app)
+
+    def render(style: str) -> tuple[QImage, object, int]:
+        manager.set_style(style)
+        qt_app.processEvents()
+        host = QWidget()
+        layout = QVBoxLayout(host)
+        card = Card("Dossiers")
+        card.body_layout.addWidget(QLabel("Contenu de la carte"))
+        layout.addWidget(card)
+        host.resize(300, 180)
+        host.show()
+        qt_app.processEvents()
+        image = card.grab().toImage()
+        title = card.title_label.geometry()
+        mid_y, mid_x = image.height() // 2, image.width() // 2
+        span_x = sum(1 for x in range(image.width()) if image.pixelColor(x, mid_y).alpha() == 255)
+        span_y = sum(1 for y in range(image.height()) if image.pixelColor(mid_x, y).alpha() == 255)
+        host.close()
+        host.deleteLater()
+        qt_app.processEvents()
+        return image, title, span_x, span_y
+
+    basic, basic_title, basic_x, basic_y = render("basic")
+    neu, neu_title, neu_x, neu_y = render("neumorphism")
+    assert neu.size() == basic.size()
+    assert neu_title == basic_title
+    assert neu_title.top() >= 12 and neu_title.left() >= 16
+    # La face Neu est opaque dans les deux dimensions (seul l'anticrénelage du liseré
+    # occupe le pixel de bord) : aucune bande d'ombre ne la rogne.
+    assert basic_x == basic.width() and basic_y == basic.height()
+    assert neu_x >= neu.width() - 2 and neu_y >= neu.height() - 2
+    # Le relief intérieur reste lisible : plus clair en haut à gauche qu'en bas à droite.
+    assert _face_lightness(neu, 7, 7) > _face_lightness(neu, neu.width() - 12, neu.height() - 12)
+
+
+@pytest.mark.parametrize("kit", ALL_KITS)
+@pytest.mark.parametrize("theme", THEMES)
+def test_neu_card_relief_keeps_muted_text_contrast(manager, qt_app, kit, theme):
+    """Le relief intérieur ne fait pas tomber le texte atténué sous 4,5:1 sur la carte."""
+    manager.set_kit(kit)
+    manager.set_theme(theme)
+    manager.apply(qt_app)
+    manager.set_style("neumorphism")
+    qt_app.processEvents()
+    host = QWidget()
+    layout = QVBoxLayout(host)
+    card = Card()
+    layout.addWidget(card)
+    host.resize(280, 160)
+    host.show()
+    qt_app.processEvents()
+    try:
+        image = card.grab().toImage()
+        muted = palette(theme, False, kit=kit)["muted"]
+        points = ((8, 8), (image.width() // 2, 8), (image.width() - 9, 8),
+                  (8, image.height() // 2), (image.width() // 2, image.height() // 2),
+                  (image.width() - 9, image.height() // 2),
+                  (8, image.height() - 9), (image.width() // 2, image.height() - 9),
+                  (image.width() - 9, image.height() - 9))
+        for x, y in points:
+            assert contrast_ratio(muted, image.pixelColor(x, y).name()) >= 4.5, (kit, theme, x, y)
+    finally:
+        host.close()
+        host.deleteLater()
+        qt_app.processEvents()
+
+
+@pytest.mark.parametrize("zoom", (*ZOOM_STEPS, 1.6))
+@pytest.mark.parametrize("base", (9.0, 13.0))
+def test_neu_card_geometry_matches_basic_at_every_zoom_and_base_size(
+        manager, qt_app, zoom, base):
+    """Zoom et taille système : face pleine et marges du texte identiques à Basic."""
+    base_font = QFont(qt_app.font())
+    base_font.setPointSizeF(base)
+    manager._base_font = base_font
+    manager.set_theme("light")
+
+    def render(style: str) -> tuple: 
+        manager.set_style(style)
+        manager.set_zoom(zoom)
+        manager.apply(qt_app)
+        qt_app.processEvents()
+        host = QWidget()
+        layout = QVBoxLayout(host)
+        card = Card("Dossiers")
+        card.body_layout.addWidget(QLabel("Contenu de la carte"))
+        layout.addWidget(card)
+        host.resize(320, 200)
+        host.show()
+        qt_app.processEvents()
+        try:
+            image = card.grab().toImage()
+            mid_y, mid_x = image.height() // 2, image.width() // 2
+            span_x = sum(1 for x in range(image.width())
+                         if image.pixelColor(x, mid_y).alpha() == 255)
+            span_y = sum(1 for y in range(image.height())
+                         if image.pixelColor(mid_x, y).alpha() == 255)
+            return (card.size(), card.title_label.geometry(), image.width(), image.height(),
+                    span_x, span_y)
+        finally:
+            host.close()
+            host.deleteLater()
+            qt_app.processEvents()
+
+    basic = render("basic")
+    neu = render("neumorphism")
+    assert neu[:4] == basic[:4]
+    assert basic[4] == basic[2] and basic[5] == basic[3]
+    assert neu[4] >= neu[2] - 2 and neu[5] >= neu[3] - 2
+    title = neu[1]
+    assert title.top() >= 12 and title.left() >= 16
+
+
+@pytest.mark.parametrize("zoom", (*ZOOM_STEPS, 1.6))
+def test_neu_module_card_geometry_matches_basic_at_every_zoom(manager, qt_app, zoom):
+    """Cartes de modules : même gabarit qu'en Basic et textes dans les marges à tout zoom."""
+    from azimut.launcher.atlas_widgets import ModuleCard
+
+    spec = _spec("convert", 0)
+    manager.set_theme("light")
+
+    def render(style: str) -> tuple:
+        manager.set_style(style)
+        manager.set_zoom(zoom)
+        manager.apply(qt_app)
+        qt_app.processEvents()
+        host = QWidget()
+        layout = QVBoxLayout(host)
+        card = ModuleCard(spec)
+        layout.addWidget(card)
+        host.resize(340, 360)
+        host.show()
+        qt_app.processEvents()
+        try:
+            image = card.grab().toImage()
+            mid_y, mid_x = image.height() // 2, image.width() // 2
+            span_x = sum(1 for x in range(image.width())
+                         if image.pixelColor(x, mid_y).alpha() == 255)
+            span_y = sum(1 for y in range(image.height())
+                         if image.pixelColor(mid_x, y).alpha() == 255)
+            return (card.size(), card.sizeHint(), card.name_label.geometry().getRect(),
+                    card.tagline_label.geometry().getRect(), card.open_button.geometry().getRect(),
+                    image.width(), image.height(), span_x, span_y,
+                    card.name_label.mapTo(card, card.name_label.rect().topLeft()),
+                    card._metrics.margin_x, card._metrics.margin_y)
+        finally:
+            host.close()
+            host.deleteLater()
+            qt_app.processEvents()
+
+    basic = render("basic")
+    neu = render("neumorphism")
+    assert neu[:7] == basic[:7]
+    assert neu[7] >= neu[5] - 2 and neu[8] >= neu[6] - 2
+    assert neu[9].x() >= neu[10] - 1 and neu[9].y() >= neu[11] - 1
+
+
+@pytest.mark.parametrize("dpr", (1.25, 1.5, 2.0))
+def test_neu_card_face_fills_a_high_density_render(manager, qt_app, dpr):
+    """Écran haute densité : la face reste opaque jusqu'aux bords, sans marge transparente."""
+    manager.set_theme("light")
+    manager.set_style("neumorphism")
+    manager.apply(qt_app)
+    host = QWidget()
+    layout = QVBoxLayout(host)
+    card = Card("Dossiers")
+    layout.addWidget(card)
+    host.resize(300, 180)
+    host.show()
+    qt_app.processEvents()
+    try:
+        size = card.size()
+        image = QImage(round(size.width() * dpr), round(size.height() * dpr),
+                       QImage.Format.Format_ARGB32_Premultiplied)
+        image.setDevicePixelRatio(dpr)
+        image.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(image)
+        # QImage porte déjà le DPR : le QPainter applique l'échelle tout seul.
+        card.render(painter, QPoint(0, 0))
+        painter.end()
+        mid_y, mid_x = image.height() // 2, image.width() // 2
+        opaque_x = [x for x in range(image.width())
+                    if image.pixelColor(x, mid_y).alpha() >= 250]
+        opaque_y = [y for y in range(image.height())
+                    if image.pixelColor(mid_x, y).alpha() >= 250]
+        tolerance = 3 * dpr
+        assert opaque_x and opaque_x[0] <= tolerance
+        assert opaque_x[-1] >= image.width() - 1 - tolerance
+        assert opaque_y and opaque_y[0] <= tolerance
+        assert opaque_y[-1] >= image.height() - 1 - tolerance
+        assert image.pixelColor(0, 0).alpha() == 0
+    finally:
+        host.close()
+        host.deleteLater()
+        qt_app.processEvents()
+
+
+@pytest.mark.parametrize("kit", ALL_KITS)
+@pytest.mark.parametrize("theme", THEMES)
+@pytest.mark.parametrize("high_contrast", (False, True))
+def test_neu_card_cta_stays_readable_on_static_and_hovered_face(
+        manager, qt_app, kit, theme, high_contrast):
+    """Le bouton « Ouvrir » est peint avec le bon jeton et garde 4,5:1 sur la face Neu."""
+    manager.set_theme(theme)
+    manager.set_kit(kit)
+    manager.set_high_contrast(high_contrast)
+    manager.set_style("neumorphism")
+    manager.apply(qt_app)
+    qss = build_qss(theme, high_contrast=high_contrast, kit=kit, style="neumorphism")
+    rules = re.findall(r'QFrame#ContentCard\[glass="true"\] QPushButton:enabled '
+                       r'\{ color: (#[0-9a-f]{6}); \}', qss)
+    assert len(rules) == 2
+    cta = rules[-1]
+    target = QColor(cta)
+    host = QWidget()
+    layout = QVBoxLayout(host)
+    card = Card(glass=True, hover_glow=True)
+    button = QPushButton("Ouvrir")
+    button.setProperty("kind", "ghost")
+    card.body_layout.addWidget(button)
+    layout.addWidget(card)
+    host.resize(280, 160)
+    host.show()
+    qt_app.processEvents()
+    try:
+        # Le texte réellement peint porte la couleur de la règle Neu (cascade complète).
+        button_image = button.grab().toImage()
+        painted = 0
+        for y in range(button_image.height()):
+            for x in range(button_image.width()):
+                pixel = button_image.pixelColor(x, y)
+                if pixel.alpha() > 100 and (
+                        abs(pixel.red() - target.red())
+                        + abs(pixel.green() - target.green())
+                        + abs(pixel.blue() - target.blue()) < 40):
+                    painted += 1
+        assert painted > 0, (kit, theme, high_contrast)
+        for hover in (0.0, 1.0):
+            card._hover.value = hover
+            card.update()
+            qt_app.processEvents()
+            image = card.grab().toImage()
+            points = ((8, 8), (image.width() // 2, 8), (image.width() - 9, 8),
+                      (8, image.height() // 2), (image.width() - 9, image.height() // 2),
+                      (8, image.height() - 9), (image.width() // 2, image.height() - 9),
+                      (image.width() - 9, image.height() - 9))
+            for x, y in points:
+                assert contrast_ratio(cta, image.pixelColor(x, y).name()) >= 4.5, (
+                    kit, theme, high_contrast, hover, x, y)
+    finally:
+        host.close()
+        host.deleteLater()
+        qt_app.processEvents()
+
+
+@pytest.mark.parametrize("theme", THEMES)
+@pytest.mark.parametrize("zoom", (0.8, 1.0, 1.5))
+@pytest.mark.parametrize("high_contrast", (False, True))
+def test_neu_persistent_notification_face_fills_its_card_rect(
+        manager, qt_app, theme, zoom, high_contrast):
+    """La notification Neu garde le gabarit Basic, ses marges de texte et son ombre."""
+    from azimut.ui.notification import PersistentNotification
+
+    manager.set_theme(theme)
+    manager.set_high_contrast(high_contrast)
+    manager.set_zoom(zoom)
+    manager.set_style("basic")
+    manager.apply(qt_app)
+    qt_app.processEvents()
+    host = QWidget()
+    host.resize(700, 500)
+    host.show()
+    qt_app.processEvents()
+    card = PersistentNotification(host, "Titre", "Message")
+    try:
+        card.resize(420, 180)
+        qt_app.processEvents()
+        rect = card._card_rect()
+        mid_y, mid_x = round(rect.center().y()), round(rect.center().x())
+        basic = card.grab().toImage()
+        manager.set_style("neumorphism")
+        qt_app.processEvents()
+        neu = card.grab().toImage()
+        assert neu.size() == basic.size()
+        # Face pleine sur les quatre bords, comme la carte Basic.
+        for x, y in ((round(rect.left()) + 1, mid_y), (round(rect.right()) - 1, mid_y),
+                     (mid_x, round(rect.top()) + 1), (mid_x, round(rect.bottom()) - 1)):
+            assert basic.pixelColor(x, y).alpha() == 255, (x, y)
+            assert neu.pixelColor(x, y).alpha() == 255, (x, y)
+        # La double ombre reste peinte dans la marge PAD réservée autour de la carte.
+        assert neu.pixelColor(round(rect.left()) - 4, mid_y).alpha() > 0
+        title = card._title_label.geometry()
+        assert title.left() >= round(rect.left()) + round(16 * zoom)
+        assert title.top() >= round(rect.top()) + round(10 * zoom)
+    finally:
+        card.deleteLater()
+        host.close()
+        host.deleteLater()
+        qt_app.processEvents()
 
 
 # ── Aperçu ────────────────────────────────────────────────────────────────────

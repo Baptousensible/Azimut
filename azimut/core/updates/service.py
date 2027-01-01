@@ -300,18 +300,22 @@ def _parse_utc(text: object) -> datetime | None:
         return None
 
 
-def _sha256_file(path: Path, *, cancel: threading.Event | None = None) -> str:
+def _sha256_file(path: Path, *, cancel: threading.Event | None = None,
+                 progress: Callable[[int, int], None] | None = None) -> str:
     """SHA-256 d'un fichier régulier, sans suivre un lien symbolique.
 
     L'annulation est vérifiée entre chaque bloc : un gros paquet ou un disque lent
-    ne doit pas ignorer le bouton « Annuler » pendant le hachage final.
+    ne doit pas ignorer le bouton « Annuler » pendant le hachage final. ``progress``
+    reçoit (octets lus, taille totale) après chaque bloc, pour afficher l'avancement.
     """
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     fd = os.open(Path(path), flags)
     try:
         if not stat.S_ISREG(os.fstat(fd).st_mode):
             raise OSError(f"Pas un fichier régulier : {path}")
+        total = os.fstat(fd).st_size
         digest = hashlib.sha256()
+        done = 0
         with os.fdopen(fd, "rb") as handle:
             fd = -1
             while True:
@@ -321,6 +325,10 @@ def _sha256_file(path: Path, *, cancel: threading.Event | None = None) -> str:
                 if not chunk:
                     break
                 digest.update(chunk)
+                done += len(chunk)
+                if progress is not None:
+                    with suppress(Exception):
+                        progress(done, total)
             if cancel is not None and cancel.is_set():
                 raise CancelledError("Téléchargement annulé.", code="download_cancelled")
         return digest.hexdigest()
@@ -330,14 +338,15 @@ def _sha256_file(path: Path, *, cancel: threading.Event | None = None) -> str:
 
 
 def verify_file(path: Path, size: int, sha256: str, *,
-                cancel: threading.Event | None = None) -> bool:
+                cancel: threading.Event | None = None,
+                progress: Callable[[int, int], None] | None = None) -> bool:
     """Vrai si le fichier est régulier, de la taille et de l'empreinte attendues."""
     try:
         candidate = Path(path)
         info = os.lstat(candidate)
         if not stat.S_ISREG(info.st_mode) or info.st_size != size:
             return False
-        return _sha256_file(candidate, cancel=cancel) == sha256
+        return _sha256_file(candidate, cancel=cancel, progress=progress) == sha256
     except (OSError, TypeError, ValueError):
         return False
 

@@ -975,9 +975,10 @@ class PersistentNotification(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         if neu.is_active():
-            # Carte neutre sculptée : double ombre douce, dégradé et biseau.
-            band = min(9.0 * z, min(rect.width(), rect.height()) * 0.16)
-            neu.paint_raised(painter, rect, radius, band=band)
+            # Carte neutre sculptée : la face occupe tout le rectangle de la carte et
+            # la double ombre se déploie dans la marge ``PAD`` déjà réservée autour.
+            neu.paint_raised(painter, rect, radius, face=rect, band=float(self._pad),
+                             inner_shade=1.0)
             painter.end()
             return
         start, end = QColor(token("accent")), QColor(token("accent_hover"))

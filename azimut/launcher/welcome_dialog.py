@@ -1020,13 +1020,13 @@ class WelcomeDialog(GlassDialog):
                                glass=True)
         body = self.icons_card.body_layout
         body.setSpacing(8)
-        self.icons_control = NoWheelComboBox()
+        self.icons_control = SegmentedControl(fit_width=True)
         self.icons_control.addItem("", "papicons")
         self.icons_control.addItem("", "solar")
         self.icons_control.addItem("", "vadivam")
         self.icons_control.addItem("", "animated")
         self.icons_control.setCurrentIndex(
-            max(0, self.icons_control.findData(self._theme.icon_theme())))
+            max(0, self.icons_control.findData(self._theme.icon_theme())), animate=False)
         self.icons_control.currentIndexChanged.connect(self._on_icons_changed)
         body.addWidget(self.icons_control)
         # L'interrupteur montre toujours son propre glissement, même quand c'est lui

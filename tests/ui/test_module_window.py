@@ -2150,17 +2150,17 @@ def test_preferences_dialog_initial_state(env):
     assert dlg.chips["exiftool"].text() == "introuvable"
 
 
-def test_preferences_combos_ignore_wheel_events(env, qt_app):
+def test_preferences_language_combo_ignores_wheel_events(env, qt_app):
     dlg = PreferencesDialog()
     try:
-        for combo in (dlg.zoom_combo, dlg.language_combo, dlg.icon_combo):
-            before = combo.currentIndex()
-            event = QWheelEvent(QPointF(10, 10), QPointF(10, 10), QPoint(0, 0), QPoint(0, 120),
-                                Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
-                                Qt.ScrollPhase.NoScrollPhase, False)
-            QApplication.sendEvent(combo, event)
-            assert combo.currentIndex() == before
-            assert not event.isAccepted()
+        combo = dlg.language_combo
+        before = combo.currentIndex()
+        event = QWheelEvent(QPointF(10, 10), QPointF(10, 10), QPoint(0, 0), QPoint(0, 120),
+                            Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
+                            Qt.ScrollPhase.NoScrollPhase, False)
+        QApplication.sendEvent(combo, event)
+        assert combo.currentIndex() == before
+        assert not event.isAccepted()
     finally:
         dlg.deleteLater()
 
@@ -2413,6 +2413,59 @@ def test_preferences_appearance_preview_fits_at_150_percent(env, qt_app):
         assert right <= page.scroll.viewport().width()
     finally:
         dlg.close()
+
+
+def test_preferences_icon_buttons_use_segments_and_fit_a_narrow_window(env, qt_app):
+    """Le thème d'icônes se choisit en boutons segmentés, sans défilement à 680 px."""
+    from azimut.ui.controls import SegmentedControl
+
+    env.theme.set_zoom(1.5)
+    dlg = PreferencesDialog()
+    try:
+        assert isinstance(dlg.icon_combo, SegmentedControl)
+        dlg.resize(680, 900)
+        dlg.show()
+        qt_app.processEvents()
+        assert dlg.page.scroll.horizontalScrollBar().maximum() == 0
+    finally:
+        dlg.close()
+
+
+def test_preferences_text_size_uses_segments_and_fits_a_narrow_window(env, qt_app):
+    """La taille du texte se choisit en boutons segmentés, sans défilement à 680 px."""
+    from azimut.ui.controls import SegmentedControl
+
+    for zoom in (1.5, 1.6):
+        env.theme.set_zoom(zoom)
+        dlg = PreferencesDialog()
+        try:
+            assert isinstance(dlg.zoom_combo, SegmentedControl)
+            assert [dlg.zoom_combo.itemText(i) for i in range(dlg.zoom_combo.count())] == [
+                "80 %", "85 %", "90 %", "100 %", "110 %", "125 %", "150 %"]
+            dlg.resize(680, 900)
+            dlg.show()
+            qt_app.processEvents()
+            assert dlg.page.scroll.horizontalScrollBar().maximum() == 0
+        finally:
+            dlg.close()
+
+
+def test_preferences_appearance_selectors_share_the_same_left_edge(env, qt_app):
+    """Thème, kit, style, taille, icônes et sélection commencent au même bord gauche."""
+    for zoom, width in ((1.0, 760), (1.5, 680), (1.6, 680)):
+        env.theme.set_zoom(zoom)
+        dlg = PreferencesDialog()
+        try:
+            dlg.resize(width, 900)
+            dlg.show()
+            qt_app.processEvents()
+            page = dlg.page
+            controls = (page.theme_combo, page.kit_combo, page.style_combo, page.zoom_combo,
+                        page.icon_combo, page.selection_combo)
+            lefts = {control.mapTo(page, control.rect().topLeft()).x() for control in controls}
+            assert len(lefts) == 1
+        finally:
+            dlg.close()
 
 
 def test_preferences_reject_keeps_the_selection_style(env):

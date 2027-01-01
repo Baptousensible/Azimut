@@ -30,7 +30,7 @@ from azimut.modules.convert.engine import (
 )
 from azimut.modules.convert.codec_tree import CodecPanel
 from azimut.modules.convert.profiles import (
-    ALL_EXTS, AUDIO_COPY, COPY_PROFILE, KIND_LABELS, KINDS, LEGACY_PROFILES, OTHER_KIND, PROFILES, Profile,
+    ALL_EXTS, COPY_PROFILE, KIND_LABELS, KINDS, LEGACY_PROFILES, OTHER_KIND, PROFILES, Profile,
     audio_codecs_for, audio_fits,
     compose_video, default_profile, get_profile,
 )
@@ -272,8 +272,8 @@ class ConvertWindow(ModuleWindow):
         # changements de filtre ou de réglage : un fichier terminé reste terminé.
         self._row_states: dict[str, str] = {}
         self._row_progress: dict[str, int] = {}
-        # Son sur un seul côté : clés des vidéos à passer en mono et cache d'analyse par fichier.
-        self._mono_repair: dict[str, tuple[tuple[float, float], ...]] = {}
+        # Son sur un seul côté : clés des vidéos et audios à passer en mono et cache d'analyse par fichier.
+        self._mono_repair: set[str] = set()
         self._mono_cache: dict[str, tuple[tuple[int, int, int, int] | None, ChannelAnalysis | None]] = {}
         self._mono_scan_pending = False                   # analyse reportée faute de FFmpeg
         # Sélection et ligne courante mémorisées par identité de fichier : un rendu
@@ -466,8 +466,8 @@ class ConvertWindow(ModuleWindow):
         self.chk_deinterlace.toggled.connect(lambda v: self.prefs.set("deinterlace", bool(v)))
         self.chk_mono = SwitchRow(self.tr("Passer en mono"))
         self.chk_mono.setToolTip(self.tr(
-            "Analyse le son des vidéos de la file : les passages dont le son n'est que d'un côté sont "
-            "recentrés en mono, le reste garde sa stéréo ; un second clic annule."))
+            "Analyse le son des vidéos et audios de la file : si un fichier a un son uniquement d'un côté "
+            "(droite ou gauche), toute sa piste audio passe en mono ; un second clic annule."))
         self.chk_mono.setChecked(bool(self.prefs.get("mono_repair", True)))
         self.chk_mono.toggled.connect(self._on_mono_toggled)
         self.chk_takeout = SwitchRow(self.tr("Réinjecter date et GPS des JSON Google Takeout"))
@@ -1334,7 +1334,7 @@ class ConvertWindow(ModuleWindow):
             for key in list(mapping):
                 if key not in keys:
                     mapping.pop(key, None)
-        self._mono_repair = {key: value for key, value in self._mono_repair.items() if key in keys}
+        self._mono_repair = {key for key in self._mono_repair if key in keys}
         self._selection_keys = [key for key in self._selection_keys if key in keys]
         if self._current_key not in keys:
             self._current_key = None
@@ -1452,8 +1452,8 @@ class ConvertWindow(ModuleWindow):
         size_out = self._sizes_out.get(key)
         progress = self._row_progress.get(key)
         profile_text = _format_text(profiles[item.kind])
-        if (item.kind == "video" and key in self._mono_repair
-                and self.codec_tree.selected("video_audio") != AUDIO_COPY.id):
+        selected = profiles[item.kind]
+        if key in self._mono_repair and engine.mono_repair_allowed(selected):
             mono_marker = self.tr("Mono")
             profile_text = f"{profile_text} · {mono_marker}"
         return {"file": shown, "kind": _translate_in("ConvertWindow", KIND_TEXT.get(item.kind, KIND_LABELS[item.kind])),
@@ -1511,16 +1511,28 @@ class ConvertWindow(ModuleWindow):
         return True, analysis
 
     def _apply_mono_from_cache(self) -> None:
-        """Marque les vidéos dont l'analyse en cache signale un passage sur un seul côté."""
-        mapping: dict[str, tuple[tuple[float, float], ...]] = {}
+        """Marque les vidéos et audios dont l'analyse en cache signale un son sur un seul côté."""
+        mapping: set[str] = set()
         if self._mono_enabled():
             for item in self._items:
-                if item.kind != "video":
+                if item.kind not in engine.MONO_KINDS:
                     continue
                 cached, analysis = self._mono_cache_lookup(item)
                 if cached and analysis is not None and analysis.has_issue:
-                    mapping[path_key(item.path)] = analysis.intervals
+                    mapping.add(path_key(item.path))
         self._mono_repair = mapping
+
+    def _mono_weights_for(self) -> dict[str, tuple[float, float]]:
+        """Poids de downmix des fichiers marqués, relus depuis le cache d'analyse (source unique)."""
+        weights: dict[str, tuple[float, float]] = {}
+        for item in self._items:
+            key = path_key(item.path)
+            if key not in self._mono_repair:
+                continue
+            cached, analysis = self._mono_cache_lookup(item)
+            if cached and analysis is not None and analysis.has_issue:
+                weights[key] = analysis.downmix_weights
+        return weights
 
     def _on_mono_toggled(self, checked: bool) -> None:
         """Active ou coupe le passage en mono depuis la carte Sortie."""
@@ -1535,16 +1547,16 @@ class ConvertWindow(ModuleWindow):
         self._mono_scan_pending = False
         if not checked:
             had_repair = bool(self._mono_repair)
-            self._mono_repair = {}
+            self._mono_repair = set()
             self._render_queue()
             if had_repair:
                 self.log_panel.append_log(
-                    "INFO", "Recentrage en mono désactivé : les vidéos gardent leur son d'origine.")
+                    "INFO", "Passage en mono désactivé : les fichiers gardent leur son d'origine.")
             return
         self._start_mono_scan()
 
     def _start_mono_scan(self) -> None:
-        """Analyse le son des vidéos de la file (cache d'abord, puis FFmpeg en fond)."""
+        """Analyse le son des vidéos et audios de la file (cache d'abord, puis FFmpeg en fond)."""
         if self.is_busy() or not self._mono_enabled():
             return
         if not self._bins_ok:
@@ -1556,12 +1568,12 @@ class ConvertWindow(ModuleWindow):
             self._mono_scan_pending = True
             return
         self._mono_scan_pending = False
-        videos = [item for item in self._items if item.kind == "video"]
-        if not videos:
-            self.log_panel.append_log("INFO", "Aucune vidéo dans la file : ajoutez des vidéos à analyser.")
+        targets = [item for item in self._items if item.kind in engine.MONO_KINDS]
+        if not targets:
+            self.log_panel.append_log("INFO", "Aucune vidéo ni audio dans la file : ajoutez des vidéos ou des audios à analyser.")
             return
         pending: list[SourceItem] = []
-        for item in videos:
+        for item in targets:
             cached, _analysis = self._mono_cache_lookup(item)
             if not cached:
                 pending.append(item)
@@ -1570,7 +1582,7 @@ class ConvertWindow(ModuleWindow):
             self._log_mono_summary(0, had_analysis=True)
             self._render_queue()
             return
-        self.log_panel.append_log("INFO", f"Analyse du son de {len(pending)} vidéo(s)…")
+        self.log_panel.append_log("INFO", f"Analyse du son de {len(pending)} fichier(s)…")
         snapshot = {path_key(item.path): self._mono_signature(item.path) for item in pending}
         self._analysis_mode = "mono"
         worker = ChannelScanWorker(pending, self._ffmpeg, self._ffprobe)
@@ -1606,22 +1618,22 @@ class ConvertWindow(ModuleWindow):
             return
         if self._mono_repair:
             self.log_panel.append_log(
-                "INFO", f"{len(self._mono_repair)} vidéo(s) avec des passages sur un côté à recentrer en mono.")
+                "INFO", f"{len(self._mono_repair)} fichier(s) avec un son uniquement d'un côté à passer en mono.")
         elif not failed and (checked or had_analysis):
             self.log_panel.append_log(
-                "INFO", "Aucune vidéo avec un son uniquement d'un côté n'a été trouvée.")
+                "INFO", "Aucun fichier avec un son uniquement d'un côté n'a été trouvé.")
         if failed:
             self.log_panel.append_log(
-                "WARN", f"{failed} vidéo(s) : analyse du son impossible ; elles seront réessayées.")
+                "WARN", f"{failed} fichier(s) : analyse du son impossible ; ils seront réessayés.")
 
     def _refresh_mono_repair(self) -> None:
         """Retire les vidéos dont le fichier a changé depuis l'analyse (taille, dates ou inode)."""
         if not self._mono_enabled():
-            self._mono_repair = {}
+            self._mono_repair = set()
             return
         if not self._mono_repair:
             return
-        before = self._mono_repair
+        before = set(self._mono_repair)
         self._apply_mono_from_cache()
         if self._mono_repair != before:
             self._render_queue()
@@ -1646,7 +1658,7 @@ class ConvertWindow(ModuleWindow):
             self._render_queue()
         self.log_panel.append_log("INFO", f"{len(new)} fichier(s) ajouté(s) à la file"
                                           + (f" ({dup} déjà présent(s))." if dup else "."))
-        rescan_mono = self._mono_enabled() and any(it.kind == "video" for it in new)
+        rescan_mono = self._mono_enabled() and any(it.kind in engine.MONO_KINDS for it in new)
         self._after_worker()
         if rescan_mono:
             QTimer.singleShot(0, self._resume_mono_scan)
@@ -1879,7 +1891,8 @@ class ConvertWindow(ModuleWindow):
                               strip_metadata=strip,
                               low_priority=tree.chk_low_priority.isChecked(),
                               memory_guard=tree.chk_memory.isChecked(),
-                              mono_repair=dict(self._mono_repair))
+                              mono_repair=frozenset(self._mono_repair),
+                              mono_downmix=self._mono_weights_for())
 
     def _on_preview(self) -> None:
         """Aperçu sans écriture : sorties prévues, taille des sources, espace libre."""

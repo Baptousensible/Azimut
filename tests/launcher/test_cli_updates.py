@@ -496,3 +496,154 @@ def test_check_updates_returns_one_on_error(monkeypatch, no_prefs, capsys):
     monkeypatch.setattr(updates, "UpdateService", FakeService)
     assert cli.main(["--check-updates"]) == 1
     assert "réseau" in capsys.readouterr().err
+
+
+def test_notify_update_ready_is_exclusive_and_refuses_links(tmp_path):
+    marker = tmp_path / "ready"
+    cli._notify_update_ready(marker)
+    assert marker.read_bytes() == b"ready"
+    assert cli.read_update_ready_marker(marker) == "ready"
+    # Un marqueur existant n'est jamais écrasé, même avec un autre état.
+    cli._notify_update_ready(marker, "failed")
+    assert marker.read_bytes() == b"ready"
+    failed = tmp_path / "failed"
+    cli._notify_update_ready(failed, "failed")
+    assert failed.read_bytes() == b"failed"
+    assert cli.read_update_ready_marker(failed) == "failed"
+    assert cli.read_update_ready_marker(tmp_path / "absent") is None
+    assert cli.read_update_ready_marker(None) is None
+    # Chemin relatif refusé, et lien symbolique jamais suivi.
+    cli._notify_update_ready(Path("relatif"))
+    assert not Path("relatif").exists()
+    target = tmp_path / "cible"
+    target.write_bytes(b"intact")
+    link = tmp_path / "lien"
+    link.symlink_to(target)
+    cli._notify_update_ready(link)
+    assert target.read_bytes() == b"intact" and link.is_symlink()
+    assert cli.read_update_ready_marker(link) is None
+
+
+def test_update_ready_option_requires_one_absolute_path(tmp_path):
+    assert cli.main(["--update-ready"]) == 2
+    assert cli.main(["--update-ready", "relatif"]) == 2
+    assert cli.main(["--update-ready", str(tmp_path / "a"), "extra"]) == 2
+
+
+def test_run_atlas_writes_ready_marker_after_showing_window(monkeypatch, tmp_path):
+    from azimut.launcher import atlas_window, welcome_dialog
+    from azimut.ui import app as app_module
+
+    ready_dir = tmp_path / "azimut-update-ready-test"
+    ready_dir.mkdir(mode=0o700)
+    marker = ready_dir / "ready"
+    events: list[str] = []
+
+    class FakeApp:
+        def exec(self):
+            events.append("exec")
+            return 0
+
+    class FakeWindow:
+        def show(self):
+            assert not marker.exists()
+            events.append("window-show")
+
+    monkeypatch.setattr(app_module, "create_app", lambda argv: FakeApp())
+    monkeypatch.setattr(app_module, "shutdown_ui", lambda *_args: None)
+    monkeypatch.setattr(
+        welcome_dialog, "show_welcome_if_needed",
+        lambda _prefs, *, force=False: welcome_dialog.WelcomeOutcome.START)
+    monkeypatch.setattr(atlas_window, "AtlasWindow", FakeWindow)
+
+    assert cli._run_atlas(ready_file=marker) == 0
+    assert events == ["window-show", "exec"]
+    assert marker.read_bytes() == b"ready"
+    assert cli._current_lock is None
+
+
+def test_run_atlas_reports_failure_in_ready_marker(monkeypatch, tmp_path):
+    from azimut.ui import app as app_module
+
+    marker = tmp_path / "ready"
+
+    def fail_create_app(_argv):
+        raise RuntimeError("démarrage impossible")
+
+    monkeypatch.setattr(app_module, "create_app", fail_create_app)
+    assert cli._run_atlas(ready_file=marker) == 1
+    assert marker.read_bytes() == b"failed"
+
+
+def test_run_atlas_update_ready_marks_failure_when_another_instance_runs(
+        monkeypatch, tmp_path):
+    marker = tmp_path / "ready"
+    sleeps: list[float] = []
+    ticks = iter([0.0, 4.0, 6.0])
+    monkeypatch.setattr(cli, "_acquire_instance_lock", lambda: (None, False))
+    monkeypatch.setattr(cli.time, "sleep", lambda seconds: sleeps.append(seconds))
+    monkeypatch.setattr(cli.time, "monotonic", lambda: next(ticks, 6.0))
+    monkeypatch.setattr(cli, "_report_already_running", lambda: None)
+
+    assert cli._run_atlas(ready_file=marker) == 0
+    assert marker.read_bytes() == b"failed"
+    assert sleeps == [0.1]
+
+
+def test_run_atlas_update_ready_retries_the_instance_lock(monkeypatch, tmp_path):
+    from azimut.launcher import atlas_window, welcome_dialog
+    from azimut.ui import app as app_module
+
+    marker = tmp_path / "ready"
+
+    class FakeLock:
+        def __init__(self):
+            self.released = False
+
+        def unlock(self):
+            self.released = True
+
+    lock = FakeLock()
+    attempts = iter([(None, False), (None, False), (lock, True)])
+    sleeps: list[float] = []
+
+    class FakeApp:
+        def exec(self):
+            return 0
+
+    class FakeWindow:
+        def show(self):
+            pass
+
+    monkeypatch.setattr(cli, "_acquire_instance_lock", lambda: next(attempts))
+    monkeypatch.setattr(cli.time, "sleep", lambda seconds: sleeps.append(seconds))
+    monkeypatch.setattr(app_module, "create_app", lambda _argv: FakeApp())
+    monkeypatch.setattr(app_module, "shutdown_ui", lambda *_args: None)
+    monkeypatch.setattr(
+        welcome_dialog, "show_welcome_if_needed",
+        lambda _prefs, *, force=False: welcome_dialog.WelcomeOutcome.START)
+    monkeypatch.setattr(atlas_window, "AtlasWindow", FakeWindow)
+
+    assert cli._run_atlas(ready_file=marker) == 0
+    assert sleeps == [0.1, 0.1]
+    assert lock.released is True
+    assert marker.read_bytes() == b"ready"
+
+
+def test_release_current_instance_lock_frees_the_lock_for_relaunch():
+    from PySide6.QtCore import QLockFile
+
+    from azimut.core.paths import user_cache_dir
+
+    cli.release_current_instance_lock()
+    lock, acquired = cli._acquire_instance_lock()
+    assert acquired and lock is not None
+    try:
+        probe = QLockFile(str(user_cache_dir() / "azimut.lock"))
+        assert probe.tryLock(100) is False
+        assert cli.release_current_instance_lock() is True
+        assert probe.tryLock(100) is True
+        probe.unlock()
+        assert cli.release_current_instance_lock() is False
+    finally:
+        cli.release_current_instance_lock()

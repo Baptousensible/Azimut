@@ -1319,6 +1319,9 @@ class SegmentedControl(QWidget):
     def itemText(self, index: int) -> str:  # noqa: N802
         return self._items[index][0] if 0 <= index < len(self._items) else ""
 
+    def itemData(self, index: int) -> object:  # noqa: N802
+        return self._items[index][1] if 0 <= index < len(self._items) else None
+
     def count(self) -> int:
         return len(self._items)
 
@@ -1386,7 +1389,10 @@ class SegmentedControl(QWidget):
         preferred = max(scaled(78), round(widest + scaled(30)))
         minimum = min(preferred, max(scaled(56), round(widest + scaled(12))))
         self._preferred_segment = int(preferred)
-        self._minimum_segment = int(minimum)
+        # En largeur flexible, le plancher reste bas (44 px à 100 %) : le contrôle peut se
+        # resserrer dans une carte étroite ou à grand zoom, et un libellé trop long est
+        # tronqué au dessin, au lieu d'élargir la page et d'y créer un défilement horizontal.
+        self._minimum_segment = int(scaled(44) if self._fit_width else minimum)
         self._height = scaled(34)
         count = max(1, len(self._items))
         if self._fit_width:
@@ -1562,21 +1568,34 @@ class SegmentedControl(QWidget):
             contrast = clamp01(1.0 - abs(position - index))
             box = QRectF(segment * self._visual_position(index), 0.0,
                          float(segment), float(self.height()))
+            limit = max(0.0, box.width() - scaled(4))
             if contrast < 1.0:
                 painter.setOpacity(1.0 - contrast)
-                painter.setFont(self._label_font(SEGMENT_TEXT_WEIGHT))
+                font = self._label_font(SEGMENT_TEXT_WEIGHT)
+                painter.setFont(font)
                 painter.setPen(color(token("muted")))
-                painter.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
+                painter.drawText(box, Qt.AlignmentFlag.AlignCenter,
+                                 self._fitted_label(text, font, limit))
             if contrast > 0.0:
                 painter.setOpacity(contrast)
-                painter.setFont(self._label_font(SEGMENT_ACTIVE_WEIGHT))
+                font = self._label_font(SEGMENT_ACTIVE_WEIGHT)
+                painter.setFont(font)
                 painter.setPen(color(token("text")))
-                painter.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
+                painter.drawText(box, Qt.AlignmentFlag.AlignCenter,
+                                 self._fitted_label(text, font, limit))
             painter.setOpacity(1.0)
         if self.hasFocus() and self.property("keyboardFocus") is True:
             neu.paint_focus_ring(painter, QRectF(1.0, 1.0, self.width() - 2.0, self.height() - 2.0),
                                  radius - 1.0, ink=token("focus"))
         painter.end()
+
+    @staticmethod
+    def _fitted_label(text: str, font: QFont, limit: float) -> str:
+        """Libellé entier si la place suffit, sinon tronqué avec « … »."""
+        metrics = QFontMetricsF(font)
+        if limit <= 0.0 or metrics.horizontalAdvance(text) <= limit:
+            return text
+        return metrics.elidedText(text, Qt.TextElideMode.ElideRight, limit)
 
     def wheelEvent(self, event) -> None:  # noqa: N802
         """Un cran de molette passe au choix suivant ou précédent, sans dépasser les bornes.
@@ -2126,17 +2145,20 @@ class HoldConfirmButton(LiquidButton):
 
     Un clic bref ne déclenche rien : le bouton se remplit pendant ``hold_ms``
     millisecondes et émet ``clicked`` une seule fois quand le maintien est complet.
-    Relâcher avant la fin annule et affiche un rappel (contour d'accent et bulle
-    « Maintenez le bouton appuyé pour confirmer. ») pour montrer qu'il faut maintenir.
+    Relâcher avant la fin annule : la progression déjà faite revient animée à zéro et
+    un rappel s'affiche (contour d'accent et bulle « Maintenez le bouton appuyé pour
+    confirmer. ») pour montrer qu'il faut maintenir.
     Le clavier (Espace, Entrée) suit la même règle ; ``click()`` reste immédiat pour
     les tests et les technologies d'assistance. Les signaux ``pressed`` et ``released``
     de QPushButton ne sont pas émis : seul ``clicked`` compte après un maintien complet.
     Avec « Réduire les animations », la progression avance par paliers discrets au lieu
-    d'un balayage fluide, et le rappel reste fixe (sans animation).
+    d'un balayage fluide, le retour est immédiat et le rappel reste fixe (sans animation).
     """
 
     HOLD_MS = 1000
     HOLD_HINT_MS = 2600
+    REWIND_MS = 600
+    MIN_REWIND_MS = 300
     ICON_SIZE = 18
     _MIRRORED_ICONS = {"arrow-left": "arrow-right", "arrow-right": "arrow-left"}
 
@@ -2151,6 +2173,12 @@ class HoldConfirmButton(LiquidButton):
         self._hold_timer = QTimer(self)
         self._hold_timer.setInterval(FRAME_MS)
         self._hold_timer.timeout.connect(self._tick_hold)
+        self._rewind_timer = QTimer(self)
+        self._rewind_timer.setInterval(FRAME_MS)
+        self._rewind_timer.timeout.connect(self._tick_rewind)
+        self._rewind_clock = QElapsedTimer()
+        self._rewind_from = 0.0
+        self._rewind_ms = self.MIN_REWIND_MS
         self._action_icon = ""
         self._hold_hint_text = self.tr("Maintenez le bouton appuyé pour confirmer.")
         self._hint = _HoldHint(self, self._hold_hint_text)
@@ -2189,6 +2217,7 @@ class HoldConfirmButton(LiquidButton):
     def _start_hold(self, origin: str) -> None:
         if not self.isEnabled() or self._holding:
             return
+        self._rewind_timer.stop()
         self._hint.dismiss()
         if origin == "mouse" and self.focusPolicy() != Qt.FocusPolicy.NoFocus:
             self.setFocus(Qt.FocusReason.MouseFocusReason)
@@ -2224,27 +2253,47 @@ class HoldConfirmButton(LiquidButton):
         self.update()
         self.click()
 
-    def _cancel_hold(self) -> None:
+    def _cancel_hold(self, *, rewind: bool = False) -> None:
         self._hold_timer.stop()
+        self._rewind_timer.stop()
         self._holding = False
         self._hold_origin = None
-        self._hold_progress = 0.0
         if self.isDown():
             self.setDown(False)
+        progress = clamp01(self._hold_progress)
+        if (rewind and progress > 0.001 and self.isVisible()
+                and not ThemeManager.instance().reduce_motion()):
+            self._rewind_from = progress
+            self._rewind_ms = max(self.MIN_REWIND_MS, round(self.REWIND_MS * progress))
+            self._rewind_clock.restart()
+            self._rewind_timer.start()
+        else:
+            self._hold_progress = 0.0
+        self.update()
+
+    def _tick_rewind(self) -> None:
+        elapsed = self._rewind_clock.elapsed()
+        if elapsed >= self._rewind_ms:
+            self._rewind_timer.stop()
+            self._hold_progress = 0.0
+        else:
+            ratio = clamp01(elapsed / float(self._rewind_ms))
+            self._hold_progress = self._rewind_from * (1.0 - ease(ratio))
         self.update()
 
     def _release_hold(self, origin: str) -> bool:
-        """Relâchement : complète si la durée est atteinte, sinon montre qu'il faut maintenir."""
+        """Relâchement : complète si la durée est atteinte, sinon annule et montre le rappel."""
         if self._hold_origin != origin:
             return False
-        completed = (self._hold_progress >= 1.0
-                     or (self._holding and self._hold_clock.elapsed() >= self._hold_ms))
+        if self._holding:
+            self._hold_progress = clamp01(self._hold_clock.elapsed() / self._hold_ms)
+        completed = self._hold_progress >= 1.0
         if completed:
             if self._holding:
                 self._complete_hold()
             self._cancel_hold()
         else:
-            self._cancel_hold()
+            self._cancel_hold(rewind=True)
             if self._hint.show():
                 # Les lecteurs d'écran n'ont pas de repère visuel : on annonce le rappel.
                 QAccessible.updateAccessibility(

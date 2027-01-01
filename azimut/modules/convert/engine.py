@@ -11,7 +11,7 @@ import stat
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Collection, NamedTuple, Sequence
+from typing import Callable, Collection, Mapping, NamedTuple
 
 from azimut.core.ffmpeg_args import SAFE_INPUT_FLAGS, drop_neutral_input, neutral_input  # noqa: F401 - ré-exportés
 from azimut.core.fsutil import (
@@ -769,7 +769,8 @@ class Job:
     state: str = STATE_PENDING
     message: str = ""
     passthrough: bool = False       # déjà au format final (AVIF / WebM) : copié sans recompression
-    mono_repair: bool = False       # vidéo à convertir avec les passages sur un côté recentrés en mono
+    mono_repair: bool = False       # vidéo ou audio dont toute la piste passe en mono (son d'un seul côté)
+    mono_weights: tuple[float, float] | None = None  # poids gauche/droite du downmix mesurés à l'analyse
     final: Path | None = None       # fichier réellement produit (dest, ou copie de la source)
     output_base: Path | None = None # dossier de sortie analysé (confinement des parents à la publication)
     replace_existing: bool = False  # sortie créée par un passage précédent : remplacement atomique permis
@@ -788,11 +789,10 @@ def fingerprint_for(job: Job, deinterlace: bool = True, strip_metadata: bool = F
 
     `strip_metadata` entre aussi dans l'empreinte : cocher l'option doit refaire une sortie déjà produite
     avec ses métadonnées, sinon le fichier resterait « Déjà converti » avec son GPS.
-    `mono_repair` ajoute un suffixe : une sortie avec recentrage mono ne doit pas passer pour « Déjà
-    convertie » si l'option est désactivée ensuite, et inversement. Le suffixe `-mono3` change par
-    rapport aux sorties mono complètes de l'ancienne version et aux sorties du recentrage sélectif qui
-    touchait aussi de brefs passages : elles sont refaites avec le recentrage des seuls passages d'au
-    moins 2 s.
+    `mono_repair` ajoute un suffixe : une sortie passée en mono ne doit pas passer pour « Déjà
+    convertie » si l'option est désactivée ensuite, et inversement. Le suffixe `-mono5` change par
+    rapport aux sorties en mono au downmix fixe (`-mono4`) : elles sont refaites avec le downmix
+    pondéré qui préserve le niveau de la voie active.
     """
     salt = (deinterlace and job.profile.kind == "video" and not job.profile.video_copy
             and job.item.path.suffix.lower() in INTERLACED_PRONE_EXTS)
@@ -801,7 +801,7 @@ def fingerprint_for(job: Job, deinterlace: bool = True, strip_metadata: bool = F
         return cache[key]
     fp = profile_fingerprint(job.profile, deinterlace=salt)
     if job.mono_repair:
-        fp += "-mono3"
+        fp += "-mono5"
     result = f"{fp}-nomap" if strip_metadata else fp
     if cache is not None:
         cache[key] = result
@@ -1253,13 +1253,16 @@ def plan_jobs(items: list[SourceItem], profiles: dict[str, Profile], out_dir: Pa
               name_ext: bool = False, manifests: dict[Path, dict] | None = None,
               hardware_failed: Collection[str] | None = None,
               deinterlace: bool = True, strip_metadata: bool = False,
-              mono_repair: Collection[str] = (), cancel: Callable[[], bool] | None = None) -> list[Job]:
+              mono_repair: Collection[str] = (),
+              mono_downmix: Mapping[str, tuple[float, float]] | None = None,
+              cancel: Callable[[], bool] | None = None) -> list[Job]:
     """Une liste de Job alignée sur `items` : chemins de sortie, collisions, états initiaux.
 
     Les collisions de noms dans un lot sont résolues de façon déterministe (ordre alphabétique des sources),
     donc un second passage retrouve les mêmes noms et reconnaît les fichiers « Déjà converti ».
-    `mono_repair` contient les clés `path_key` des vidéos dont les passages sur un côté seront recentrés en mono : ces vidéos
-    ne sont jamais copiées telles quelles et leur empreinte de manifeste change.
+    `mono_repair` contient les clés `path_key` des vidéos et audios dont toute la piste audio doit passer
+    en mono : ces fichiers ne sont jamais copiés tels quels et leur empreinte de manifeste change.
+    `mono_downmix` associe à ces clés les poids gauche/droite mesurés à l'analyse du son.
     `cancel` permet d'interrompre une planification longue ; la fonction rend alors une liste vide
     (l'appelant doit vérifier l'annulation avant d'utiliser le résultat).
     """
@@ -1269,12 +1272,13 @@ def plan_jobs(items: list[SourceItem], profiles: dict[str, Profile], out_dir: Pa
     item_keys = [path_key(it.path) for it in items]
     taken: set[str] = set(item_keys)
     mono_keys = set(mono_repair)
-    video_profile = profiles.get("video")
-    audio_copy = bool(video_profile is not None and video_profile.audio_copy)
-    jobs: list[Job] = [Job(n, it, profiles.get(it.kind, COPY_PROFILE),
-                          mono_repair=(not audio_copy and it.kind == "video"
-                                       and item_keys[n] in mono_keys))
-                      for n, it in enumerate(items)]
+    mono_weights = mono_downmix or {}
+    jobs: list[Job] = []
+    for n, it in enumerate(items):
+        prof = profiles.get(it.kind, COPY_PROFILE)
+        mono = mono_repair_allowed(prof) and item_keys[n] in mono_keys
+        weights = mono_weights.get(item_keys[n]) if mono else None
+        jobs.append(Job(n, it, prof, mono_repair=mono, mono_weights=weights))
     profile_cache: dict = {}
     base_reals: dict[str, Path | None] = {}
     confined_cache: dict[tuple[str, str], bool] = {}
@@ -1526,14 +1530,17 @@ def _flac_level_args(profile: Profile, aenc: str) -> list[str]:
     return ["-compression_level", level] if level.isdigit() else []
 
 
-def _audio_args(profile: Profile, aenc: str, *, plain: bool = False) -> list[str]:
+def _audio_args(profile: Profile, aenc: str, *, plain: bool = False, mono: bool = False,
+                mono_weights: tuple[float, float] | None = None) -> list[str]:
     if profile.audio_copy:
         return ["-c:a", "copy"]
     args = ["-c:a", aenc]
     if profile.audio_bitrate:
         args += ["-b:a", profile.audio_bitrate]
     args += _flac_level_args(profile, aenc)                    # FLAC : « preset » = niveau de compression
-    if profile.audio_filter and not plain:
+    if mono:
+        args += ["-af", mono_downmix_filter(profile, mono_weights)]
+    elif profile.audio_filter and not plain:
         args += ["-af", profile.audio_filter]
     return args
 
@@ -1595,124 +1602,57 @@ def svt_lp_refused(stderr: str) -> bool:
 EVEN_SCALE = "scale=trunc(iw/2)*2:trunc(ih/2)*2"
 MONO_TO_STEREO = "pan=stereo|c0=c0|c1=c0"                    # duplique une voie mono sur gauche et droite
 MULTICHANNEL_FILTER = "aformat=channel_layouts=7.1|5.1|quad|stereo"
-#: Centre mono avec +6 dB : c0+c1 = 2 × (0.5*c0 + 0.5*c1), le niveau d'un seul côté est conservé.
-MONO_CENTER = "pan=stereo|c0=c0+c1|c1=c0+c1"
-#: Fondu de 20 ms autour de chaque passage réparé pour éviter un clic au raccord.
-MONO_FADE_SECONDS = 0.020
-#: Intervalles traités par étage du graphe : garde les expressions volume courtes et rapides.
-MONO_INTERVALS_PER_STAGE = 64
-#: Taille maximale du filtre mono laissé sur la ligne de commande : Windows limite la ligne entière à
-#: 32 767 caractères. Au-delà, le graphe est écrit dans un fichier temporaire lu par FFmpeg.
-MONO_FILTER_INLINE_LIMIT = 8000
-#: Nom de la sortie du graphe écrit dans un fichier, mappée par `-map [az_mono]`.
-MONO_SCRIPT_OUTPUT = "az_mono"
-#: Options FFmpeg qui lisent un graphe de filtre depuis un fichier : `-/filter_complex` (FFmpeg 7.2+ et 9),
-#: `-filter_complex_script` (FFmpeg 6 et 7, retirée dans FFmpeg 9). Le support est testé à l'exécution.
-FILTER_SCRIPT_OPTIONS: tuple[str, ...] = ("-/filter_complex", "-filter_complex_script")
+#: Familles dont le son peut être passé en mono (piste stéréo unique).
+MONO_KINDS: frozenset[str] = frozenset({"video", "audio"})
+#: Downmix stéréo → mono centré standard (0,5 × gauche + 0,5 × droite), sans écrêtage.
+MONO_DOWNMIX = "pan=mono|c0=0.5*c0+0.5*c1"
 
 
-def _mono_fade_mask(start: float, end: float) -> str:
-    """Expression qui vaut 1 sur [start, end] et rejoint 0 en 20 ms avant et après."""
-    fade = f"{MONO_FADE_SECONDS:.3f}"
-    low = f"{start - MONO_FADE_SECONDS:.3f}"
-    high = f"{end + MONO_FADE_SECONDS:.3f}"
-    rise = f"(t+{low[1:]})" if low.startswith("-") else f"(t-{low})"
-    return f"clip({rise}/{fade},0,1)*clip(({high}-t)/{fade},0,1)"
+def mono_repair_allowed(profile: Profile) -> bool:
+    """Vrai si ce profil peut passer la piste audio en mono (une copie ne le peut pas)."""
+    return profile.kind in MONO_KINDS and not profile.file_copy and not profile.audio_copy
 
 
-def clean_mono_intervals(intervals: object) -> list[tuple[float, float]]:
-    """Intervalles exploitables : paires finies, début ≥ 0, fin > début, triés et fusionnés.
+def mono_downmix(weights: tuple[float, float] | None = None) -> str:
+    """Filtre `pan` stéréo → mono qui préserve le niveau de la voie active.
 
-    Toute valeur non numérique ou non finie est écartée sans exception. Deux passages séparés par moins
-    de deux fondus (40 ms) sont fusionnés pour que les fondus ne se chevauchent pas.
+    Sans poids (ou poids invalides), c'est le downmix centré standard 0,5 / 0,5. Les poids mesurés par
+    l'analyse du fichier sont normalisés en combinaison convexe (somme = 1, chaque poids dans [0, 1]) :
+    le résultat ne peut pas dépasser le maximum des deux voies, donc aucun écrêtage supplémentaire.
     """
-    if not isinstance(intervals, (list, tuple)):
-        return []
-    clean: list[tuple[float, float]] = []
-    for pair in intervals:
-        try:
-            start, end = float(pair[0]), float(pair[1])
-        except (TypeError, ValueError, OverflowError, IndexError, KeyError):
-            continue
-        if not (math.isfinite(start) and math.isfinite(end)):
-            continue
-        start = max(0.0, start)
-        if end <= start:
-            continue
-        clean.append((start, end))
-    clean.sort()
-    merged: list[tuple[float, float]] = []
-    for start, end in clean:
-        if merged and start <= merged[-1][1] + 2 * MONO_FADE_SECONDS:
-            if end > merged[-1][1]:
-                merged[-1] = (merged[-1][0], end)
-        else:
-            merged.append((start, end))
-    return merged
+    if weights is None:
+        return MONO_DOWNMIX
+    left, right = float(weights[0]), float(weights[1])
+    if not (math.isfinite(left) and math.isfinite(right)):
+        return MONO_DOWNMIX
+    left = max(0.0, min(1.0, left))
+    right = max(0.0, min(1.0, right))
+    total = left + right
+    if total <= 0:
+        return MONO_DOWNMIX
+    left = round(left / total, 4)
+    right = round(1.0 - left, 4)
+    if left == 0.5 and right == 0.5:
+        return MONO_DOWNMIX
+    return f"pan=mono|c0={left:.4f}*c0+{right:.4f}*c1"
 
 
-def mono_repair_filter(intervals: Sequence[tuple[float, float]], *, layout: bool = True) -> str:
-    """Graphe audio qui recentre en mono les passages sur un côté et laisse le reste en stéréo.
-
-    Deux branches partent de la piste stéréo : l'originale, atténuée sur les intervalles repérés, et
-    la version centrée `c0+c1` sur les deux voies, activée seulement sur ces intervalles. `c0+c1`
-    vaut 2 × (0.5*c0 + 0.5*c1) : le downmix mono garde le niveau d'origine du côté qui porte le son.
-    Le fondu de 20 ms évite les clics aux frontières ; `amix` sans normalisation additionne les deux
-    branches, et le reste de la piste garde sa stéréo. Les trames de 128 échantillons rendent les
-    transitions précises. `layout=False` retire le `aformat` final (reprise sans filtre de canaux pour
-    une source dont la disposition est inconnue) : `pan=stereo` fixe déjà la disposition en sortie.
-    """
-    merged = clean_mono_intervals(intervals)
-    if not merged:
-        return "anull"
-    parts: list[str] = []
-    input_label = ""
-    blocks = [merged[i:i + MONO_INTERVALS_PER_STAGE]
-              for i in range(0, len(merged), MONO_INTERVALS_PER_STAGE)]
-    for index, block in enumerate(blocks):
-        mask = "clip(" + "+".join(_mono_fade_mask(start, end) for start, end in block) + ",0,1)"
-        tag = f"s{index}"
-        orig_in, center_in, orig, center = (f"{tag}_{name}" for name in
-                                            ("orig_in", "center_in", "orig", "center"))
-        output_label = f"[az_mono_{index}]" if index < len(blocks) - 1 else ""
-        if index == 0:
-            parts.append(f"asetnsamples=n=128:p=0,asplit=2[{orig_in}][{center_in}]")
-        else:
-            parts.append(f"{input_label}asplit=2[{orig_in}][{center_in}]")
-        parts.append(f"[{orig_in}]volume=volume='1-({mask})':eval=frame[{orig}]")
-        parts.append(f"[{center_in}]{MONO_CENTER},volume=volume='({mask})':eval=frame[{center}]")
-        parts.append(f"[{orig}][{center}]amix=inputs=2:normalize=0:duration=first:dropout_transition=0"
-                     f"{output_label}")
-        input_label = output_label
-    if layout:
-        parts[-1] += ",aformat=channel_layouts=stereo"
-    return ";".join(parts)
-
-
-def mono_filter_graph(intervals: Sequence[tuple[float, float]], audio_index: int, *,
-                      layout: bool = True) -> str:
-    """Graphe complet à écrire dans un fichier : `[0:<index>]…[az_mono]`."""
-    chain = mono_repair_filter(intervals, layout=layout)
-    return f"[0:{int(audio_index)}]{chain}[{MONO_SCRIPT_OUTPUT}]"
-
-
-def build_filter_script_probe_command(ffmpeg: str | Path, option: str, script: str | Path) -> list[str]:
-    """Commande minuscule qui vérifie que ce FFmpeg lit un graphe depuis `script` avec `option`."""
-    return [str(ffmpeg), "-hide_banner", "-loglevel", "error", "-nostdin",
-            "-f", "lavfi", "-i", "anullsrc=r=8000:cl=stereo:d=0.05",
-            option, str(script), "-map", "[a]", "-f", "null", "-"]
+def mono_downmix_filter(profile: Profile, weights: tuple[float, float] | None = None) -> str:
+    """Filtre qui passe toute la piste stéréo en mono ; une sortie WebM reste dual-mono stéréo."""
+    chain = mono_downmix(weights)
+    if profile.out_ext.lower() == ".webm":
+        chain += f",{MONO_TO_STEREO}"
+    return chain
 
 
 def _probed_audio_args(profile: Profile, aenc: str, audio: list[dict], *, plain: bool = False,
-                       mono_filter: str | None = None,
-                       mono_script: tuple[str, Path | str] | None = None) -> list[str]:
+                       mono: bool = False, mono_weights: tuple[float, float] | None = None) -> list[str]:
     """Pistes décodables mappées explicitement ; Opus copié ; mono des sorties WebM → stéréo.
 
     Les sorties WebM ne doivent jamais conserver une piste mono : chaque piste mono est
     dupliquée sur les deux voies, même lorsqu'une copie Opus serait normalement possible.
-    `mono_filter` (piste unique à 2 canaux) force le ré-encodage audio avec ce filtre.
-    `mono_script` (option, chemin) fait lire ce graphe depuis un fichier (`-map [az_mono]`), pour ne pas
-    dépasser la taille maximale de la ligne de commande.
+    `mono` (piste unique à 2 canaux) ré-encode toute la piste en mono centré ; les sorties WebM
+    restent dual-mono stéréo.
     """
     if not audio:
         return []
@@ -1725,14 +1665,11 @@ def _probed_audio_args(profile: Profile, aenc: str, audio: list[dict], *, plain:
     if profile.audio_bitrate:
         encode_args += ["-b:a", profile.audio_bitrate]
     encode_args += _flac_level_args(profile, aenc)
-    if mono_filter and len(audio) == 1 and int(audio[0].get("channels") or 0) == 2:
-        if mono_script is not None:
-            option, script = mono_script
-            return [option, str(script), "-map", f"[{MONO_SCRIPT_OUTPUT}]", *encode_args]
-        return args + encode_args + ["-af", mono_filter]
     webm = profile.out_ext.lower() == ".webm"
-    mono = [i for i, s in enumerate(audio) if int(s.get("channels") or 0) == 1]
-    if webm and mono and len(mono) < len(audio):
+    if mono and len(audio) == 1 and int(audio[0].get("channels") or 0) == 2:
+        return args + encode_args + ["-af", mono_downmix_filter(profile, mono_weights)]
+    mono_tracks = [i for i, s in enumerate(audio) if int(s.get("channels") or 0) == 1]
+    if webm and mono_tracks and len(mono_tracks) < len(audio):
         # Pistes mixtes : seules les mono sont ré-encodées, les autres gardent leur copie.
         for i, s in enumerate(audio):
             channels = int(s.get("channels") or 0)
@@ -1753,11 +1690,11 @@ def _probed_audio_args(profile: Profile, aenc: str, audio: list[dict], *, plain:
                     args += [f"-filter:a:{i}", chain]
         return args
     if (aenc == "libopus" and all(str(s.get("codec_name")) == "opus" for s in audio)
-            and not (webm and mono)):
+            and not (webm and mono_tracks)):
         return args + ["-c:a", "copy"]
     args += encode_args
     channels = max((int(s.get("channels") or 0) for s in audio), default=0)
-    if webm and mono:
+    if webm and mono_tracks:
         args += ["-af", MONO_TO_STEREO]
     elif aenc == "libopus" and channels == 1:
         args += ["-af", MONO_TO_STEREO]
@@ -1839,20 +1776,17 @@ def build_command(profile: Profile, source: Path, output: Path | str, *, ffmpeg:
                   encoders: Collection[str] | None = None, probe: MediaProbe | None = None,
                   attempt: int = 0, hdr_filter: str | None = None, creation_time: str | None = None,
                   lp_ok: bool = True, first_audio_only: bool = False, plain_audio: bool = False,
-                  deinterlace: bool = True,
-                  mono_intervals: Sequence[tuple[float, float]] | None = None,
-                  mono_script_path: str | Path | None = None,
-                  mono_script_option: str = FILTER_SCRIPT_OPTIONS[0]) -> list[str]:
+                  deinterlace: bool = True, mono: bool = False,
+                  mono_weights: tuple[float, float] | None = None) -> list[str]:
     """Commande ffmpeg complète (progression sur stdout). `output` est normalement part_path(dest).
 
     Sans `probe` : comportement historique (`-map 0:a?`, `-sn`). Avec `probe` (sonde ffprobe) : pistes audio
     décodables mappées une à une, sous-titres texte conservés, HDR géré. `attempt` choisit les options de
     lecture pour les sources abîmées (0 = normale) ; `first_audio_only` : repli sur la première piste audio ;
     `plain_audio` : sans liste de dispositions de canaux (`aformat`), pour les pistes dont la disposition est inconnue.
-    `mono_intervals` : passages où le son n'est que d'un côté ; ils sont recentrés en mono, le reste
-    de la piste unique stéréo garde sa stéréo. `mono_script_path` (graphe déjà écrit par l'appelant) fait
-    lire le filtre mono depuis ce fichier au lieu de `-af` ; `mono_script_option` choisit la syntaxe que
-    ce FFmpeg accepte (`-/filter_complex` ou `-filter_complex_script`).
+    `mono` : toute la piste audio d'un fichier signalé (piste unique à 2 canaux) passe en mono centré ;
+    les sorties WebM restent dual-mono stéréo. `mono_weights` règle le mélange des deux voies pour
+    préserver le niveau de la voie active.
     """
     if profile.id == "image_heic":
         raise ValueError("HEIC est encodé par Pillow, pas par FFmpeg")
@@ -1874,7 +1808,8 @@ def build_command(profile: Profile, source: Path, output: Path | str, *, ffmpeg:
             chain = deinterlace_prefix(None, deinterlace) + (EVEN_VF if profile.even_dims else "format=yuv420p")
             cmd += ["-vf", _hardware_filter(profile, chain), "-c:v", venc,
                     *_video_quality_args(profile, venc, still=False, lp_ok=lp_ok, probe=probe)]
-        cmd += [*_audio_args(profile, aenc, plain=plain_audio), "-sn", "-dn"]
+        cmd += [*_audio_args(profile, aenc, plain=plain_audio, mono=bool(mono and mono_repair_allowed(profile)),
+                             mono_weights=mono_weights), "-sn", "-dn"]
     elif profile.kind == "video":
         audio = probe.audio[:1] if first_audio_only else probe.audio
         cmd += ["-map", "0:V:0"]
@@ -1886,22 +1821,8 @@ def build_command(profile: Profile, source: Path, output: Path | str, *, ffmpeg:
         else:
             cmd += [*_probed_video_filter_args(profile, probe, hdr_filter, deinterlace=deinterlace), "-c:v", venc,
                     *_video_quality_args(profile, venc, still=False, lp_ok=lp_ok, probe=probe)]
-        mono_filter = None
-        mono_script = None
-        mono_clean = clean_mono_intervals(mono_intervals) if mono_intervals is not None else []
-        if (not profile.audio_copy and mono_clean and len(audio) == 1
-                and int(audio[0].get("channels") or 0) == 2):
-            mono_filter = mono_repair_filter(mono_clean, layout=not plain_audio)
-            if mono_script_path is not None:
-                option = (mono_script_option if mono_script_option in FILTER_SCRIPT_OPTIONS
-                          else FILTER_SCRIPT_OPTIONS[0])
-                mono_script = (option, mono_script_path)
-        cmd += _probed_audio_args(profile, aenc, audio, plain=plain_audio, mono_filter=mono_filter,
-                                  mono_script=mono_script)
-        if mono_script is not None and not strip_metadata:
-            # Flux filtré mappé par étiquette : ses balises source (langue, titre) ne suivent pas seules.
-            # `0:s:<index>` vise la piste décodable choisie, même si une piste illisible la précède.
-            cmd += ["-map_metadata:s:a:0", f"0:s:{int(audio[0]['index'])}"]
+        cmd += _probed_audio_args(profile, aenc, audio, plain=plain_audio, mono=mono,
+                                  mono_weights=mono_weights)
         if probe.subs and profile.sub_codec and not strip_metadata:
             for s in probe.subs:
                 cmd += ["-map", f"0:{s['index']}"]
@@ -1926,7 +1847,8 @@ def build_command(profile: Profile, source: Path, output: Path | str, *, ffmpeg:
         cmd += ["-vn", "-sn", "-dn"]
         for m in maps:
             cmd += ["-map", m]
-        cmd += _audio_args(profile, aenc, plain=plain_audio)
+        cmd += _audio_args(profile, aenc, plain=plain_audio,
+                           mono=bool(mono and mono_repair_allowed(profile)), mono_weights=mono_weights)
     cmd += ["-map_metadata", "-1" if strip_metadata else "0"]
     if creation_time and not strip_metadata:
         cmd += ["-metadata", f"creation_time={creation_time}"]
