@@ -771,7 +771,9 @@ def test_hold_confirm_button_short_click_outlines_the_button(qapp) -> None:
         assert idle.pixelColor(1, middle) != edge
         assert max(abs(edge.red() - accent.red()), abs(edge.green() - accent.green()),
                    abs(edge.blue() - accent.blue())) <= 8
-        plain = (button.width() // 2, button.height() - 4)
+        # Fond hors du libellé centré : sur un bouton bas, le bas du texte reste blanc
+        # (le rappel est peint sous le libellé) et ne montre pas le voile.
+        plain = (button.width() // 4, button.height() // 2)
         assert idle.pixelColor(*plain) != hint.pixelColor(*plain)
 
 
