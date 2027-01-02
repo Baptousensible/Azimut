@@ -1,0 +1,10 @@
+{
+  "generated_at": "2027-01-02T06:45:42Z",
+  "manifest_sha256": "9056d6ea1c11d30d157cbb55bd53bad52ad96eee552dba8094753c73c5838daf",
+  "manifest_url": "https://github.com/Baptousensible/Azimut/releases/latest/download/update.json",
+  "max_age_seconds": 86400,
+  "repository": "Baptousensible/Azimut",
+  "schema": 1,
+  "tag": "v0.8.6",
+  "version": "0.8.6"
+}
